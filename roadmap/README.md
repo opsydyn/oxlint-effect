@@ -30,8 +30,10 @@ actual diagnostics and explicitly revises the measured runtime cap to 31 KB.
 Local qualification passes: 632 tests, both complete packed-major suites and
 the packed type-aware consumer. See the
 [completion record](../docs/superpowers/reports/2026-11-16-opt-in-cause-loss.md).
-Ambient service and general test detectors
-remain separate candidates, not permission to port an entire policy.
+The third slice adds [service-provision review guidance](../skills/oxlint-effect/references/service-provision.md)
+and both-major contracts for intentional pinning, overrides, and scope closure.
+No service-provision detector was added. General test adequacy remains review
+work unless a narrow deterministic failure can be established.
 
 This roadmap starts after Biome rule parity. The existing top-level `ROADMAP.md`
 remains the parity record. This directory tracks new linting rules inspired by

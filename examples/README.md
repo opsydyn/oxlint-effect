@@ -149,6 +149,10 @@ diagnostics can be treated as implementation gaps.
 - `backend/service-layer-architecture-anti-patterns.ts` mirrors the Service
   and Layer Architecture slice in
   `roadmap/06-service-and-layer-architecture/README.md`.
+- The service-provision counterexamples are review-only, not expected warnings:
+  see the [Effect 4](../skills/oxlint-effect/assets/effect4/service-provision.review.ts)
+  and [Effect 3](../skills/oxlint-effect/assets/service-provision.review.ts)
+  examples and their [paired contracts](../skills/oxlint-effect/references/service-provision.md#examples-and-regression-checks).
 - `backend/__tests__/testing-observability-and-qa-test-shape-anti-patterns.test.ts`
   mirrors the strict Test Shape slice in
   `roadmap/08-testing-observability-and-qa/README.md`.

@@ -93,6 +93,10 @@ try {
     verifyLint(root, policyConfig, ["src/policy-contracts.good.ts"], {}, 0);
     verifyLint(root, policyConfig, ["src/policy-contracts.bad.ts"], { "linteffect/no-throw-in-effect-logic": 1 }, 1);
     assertCommandSuccess(run("bun", ["src/policy-contracts.ts"], root), `Effect ${major} traced service contracts`);
+    verifyLint(root, policyConfig, ["src/skill-assets/service-provision.good.ts", "src/skill-assets/service-provision.review.ts"], {}, 0);
+    const provisionMarker = "Service provision contracts completed";
+    const provisionCommand = `await import("./src/skill-assets/service-provision.contracts.ts"); console.log(${JSON.stringify(provisionMarker)});`;
+    assertCommandSuccess(run("bun", ["-e", provisionCommand], root), `Effect ${major} service provision`, provisionMarker);
     const accuracyConfig = "oxlint.concurrency-accuracy.generated.json";
     await writeFile(join(root, accuracyConfig), JSON.stringify({ categories: { correctness: "off" }, jsPlugins: [...policy.jsPlugins], rules: Object.fromEntries(["no-race-without-cleanup", "no-shared-mutable-state-across-fibers", "no-global-mutable-concurrency-state"].map(name => [`linteffect/${name}`, ["error", { effectVersion: major }]])) }));
     verifyLint(root, accuracyConfig, ["src/concurrency-accuracy.bad.ts"], {

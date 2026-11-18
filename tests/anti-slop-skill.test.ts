@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { Effect } from "effect";
 import type {} from "../skills/oxlint-effect/assets/cause-narrowing.types";
+import type {} from "../skills/oxlint-effect/assets/service-provision.types";
 import * as bad from "../skills/oxlint-effect/assets/cause-narrowing.bad";
 import * as good from "../skills/oxlint-effect/assets/cause-narrowing.good";
 
@@ -37,5 +38,11 @@ describe("cause narrowing agent corpus", () => {
   });
   it("runs the complete packaged runtime oracle, including unknown causes and non-typed failures", async () => {
     await import("../skills/oxlint-effect/assets/cause-narrowing.contracts");
+  });
+});
+
+describe("service provision agent corpus", () => {
+  it("distinguishes ambient lookup, deliberate pinning, and resource release", async () => {
+    await import("../skills/oxlint-effect/assets/service-provision.contracts");
   });
 });

@@ -1,6 +1,6 @@
 ---
 name: oxlint-effect
-description: Use when configuring @opsydyn/oxlint-effect, investigating linteffect diagnostics, or repairing Effect domain-modeling and error-modeling code in a consuming project.
+description: Use when configuring @opsydyn/oxlint-effect, investigating linteffect diagnostics, or reviewing Effect domain modeling, error modeling, and service provision in a consuming project.
 ---
 
 # Oxlint Effect
@@ -113,6 +113,14 @@ owner and migrate callers whenever the success or failure channel changes.
 
 The paired corpus covers all exported DDD rules with representative failures
 and passing controls; it does not prove every detection variant or agent repair.
+
+## Review Service Provision
+
+Read [service provision](references/service-provision.md) before removing a
+local `Effect.provideService`. Prove the intended execution environment and
+requirements, preserve intentional pins and local overrides, and check the
+resource's owning scope separately. The paired examples are review-only, not a
+new lint policy.
 
 ## Verify And Report
 

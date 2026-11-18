@@ -1,8 +1,8 @@
 # 15 Selective Anti-Slop Adoption
 
-Status: agent guidance and the approved opt-in cause-loss detector are complete
-locally, including both complete packed-major suites. No new preset,
-recommended default or hosted AI judge. Publication remains a separate gate.
+Status: cause-preservation guidance and the opt-in detector shipped in 2.3.0.
+The service-provision guidance is a separate local, review-only slice. No new
+preset, recommended default or hosted AI judge.
 
 Reference: [K-Mistele/anti-slop](https://github.com/K-Mistele/anti-slop), reviewed at
 `b7c1619b4d51b4815e89ba3700a975a6ec54b8c3` on 2026-11-16. Ideas are assessed
@@ -13,7 +13,7 @@ against this plugin's installed APIs and contracts, not adopted as universal sty
 | Candidate | Existing Coverage | Decision And Remaining Work |
 | --- | --- | --- |
 | Cause-preserving narrowing | Message-only failures/generic rethrows plus the new opt-in constructor-input check. | `no-error-cause-loss` now checks the explicit retention contract in errorModeling/ddd/allRules. Opaque code remains unknown; captured-and-erased translations may be valid outside that selected policy. |
-| Redundant ambient service re-provision | Runtime/layer placement rules do not establish same-tag/same-instance redundancy. | Separate service-architecture slice. Resolve service and implementation bindings, distinguish dynamic overrides and layer-local acquisition, and prove lifetime/dependency preservation. Do not compare source text as proof of identity. |
+| Redundant ambient service re-provision | Runtime/layer placement rules do not establish same-tag/same-instance redundancy. | Both-major service-provision guidance and regression contracts distinguish ambient lookup, deliberate pinning, and resource ownership. Uncertain patterns remain review-only. |
 | Tests that cannot meaningfully fail | Effect test ownership/flip rules and runtime completion markers, not arbitrary test adequacy. | Add a concrete erasure counterexample now. General review belongs in the agent skill unless a narrow deterministic failure can be established; no blanket inline-assertion or mocking ban. |
 
 The upstream narrowing rule mainly targets handlers that never reference their
@@ -80,12 +80,31 @@ values; this rule is not proof of storage or runtime semantics. `catchCause`
 also handles non-typed reasons, so selecting its error translation remains an
 owner decision rather than an automatic repair suggestion.
 
+## Slice 3: Service Provision Guidance
+
+- [x] Document ambient lookup, intentional pinning, and local overrides without
+  introducing a lint ID or an autofix.
+- [x] Add Effect 3 and 4 review-only counterexamples, valid alternatives, and
+  contracts for deferred execution, layer-local construction, and scope closure.
+- [x] Verify matched packed consumers and record the local results.
+
+See the [guide and fixture links](../../skills/oxlint-effect/references/service-provision.md).
+Verified locally: 635 tests, root types and API docs, and both complete packed
+consumers (Effect 3.22.1 and 4.0.0). Both example pairs are recommended-clean;
+removing the pin in scratch copies fails the deferred-execution assertion in
+each major. The runtime remains 30,650 / 31,000 Brotli bytes. This verifies the
+fixture contracts, not general redundancy or agent adherence.
+
+No broader detector is approved. If revisited, a narrow duplicate-provision
+candidate must leave an intended pin intact and prove the same dependency,
+failure and lifetime behaviour.
+
 ## Next Gates
 
 - [x] Design cause-loss lint precision and opt-in policy before registering a new ID.
 - [x] Address runtime size budget explicitly: 2.2.0 was 29,946 / 30,000 bytes;
   the new measured cap is 31,000 bytes. No hidden entry or dependency upgrade.
-- [ ] Assess and qualify same-instance ambient re-provision separately.
+- [x] Assess same-instance ambient re-provision and keep uncertain cases review-only.
 - [ ] Extend test-quality review using concrete regressions, not blanket AST claims.
 
 Source/rules remain offline and deterministic. No source upload, paid inference,

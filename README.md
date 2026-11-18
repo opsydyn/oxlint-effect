@@ -523,6 +523,12 @@ Effect flow, domain meaning, or runtime boundaries.
 
 ### Service and Layer Architecture
 
+See [service-provision guidance](skills/oxlint-effect/references/service-provision.md)
+for both-major examples of ambient dependencies, intentional pins, and local
+overrides. Redundant re-provision remains review-only: matching a tag and
+instance does not prove a later caller would use that instance, and pinning
+does not extend resource lifetime.
+
 | Rule | Catches | Why |
 | --- | --- | --- |
 | `linteffect/prefer-effect-service` | Legacy `Context.Tag`/`GenericTag` definitions; v4 also flags removed `Effect.Service` calls. | V4 repair: use `Context.Service` keys/classes, optional `make` and explicit layers. Bare v4 keys are valid. Legacy `effect3` repair remains `Effect.Service`. The historical rule ID is retained. |

@@ -43,6 +43,7 @@ const skillFiles = [
   `${skillRoot}/references/public-errors.md`,
   `${skillRoot}/references/error-preservation.md`,
   `${skillRoot}/references/cause-narrowing.md`,
+  `${skillRoot}/references/service-provision.md`,
   `${skillRoot}/references/expected-state.md`,
   `${skillRoot}/assets/domain.bad.ts`,
   `${skillRoot}/assets/domain.good.ts`,
@@ -62,6 +63,8 @@ const skillFiles = [
   `${skillRoot}/assets/contracts.ts`,
   ...["bad", "good", "contracts", "types"].map(kind => `${skillRoot}/assets/cause-narrowing.${kind}.ts`),
   ...["bad", "good", "contracts", "types"].map(kind => `${skillRoot}/assets/effect4/cause-narrowing.${kind}.ts`),
+  ...["assets", "assets/effect4"].flatMap(dir => ["review", "good", "contracts", "types"]
+    .map(kind => `${skillRoot}/${dir}/service-provision.${kind}.ts`)),
   `${skillRoot}/assets/effect4/contracts.ts`,
   ...["domain", "domain-shapes", "domain-decisions", "domain-context", "public-errors", "error-preservation", "expected-state"].flatMap(pair => ["bad", "good"].map(kind => `${skillRoot}/assets/effect4/${pair}.${kind}.ts`)),
 ];
@@ -106,6 +109,14 @@ describe("agent skill contract", () => {
     const result = JSON.parse(packed.stdout) as Array<{ files: Array<{ path: string }> }>;
     const paths = result[0]!.files.map((file) => file.path);
     for (const file of skillFiles) expect(paths).toContain(file);
+  });
+
+  it("labels service-provision counterexamples as review-only rather than lint failures", async () => {
+    for (const directory of ["assets", "assets/effect4"]) {
+      const source = await Bun.file(`${skillRoot}/${directory}/service-provision.review.ts`).text();
+      expect(source.match(/REVIEW-ONLY:/g)).toHaveLength(2);
+      expect(source).not.toContain("EXPECT:");
+    }
   });
 
   it("reports every annotated failure and leaves the DDD repair clean", async () => {
