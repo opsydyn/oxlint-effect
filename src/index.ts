@@ -3835,6 +3835,42 @@ function isImplicitStateMachineObject(node: unknown): boolean {
   return Array.from(collectStateFlagMembers(node).values()).some((properties) => properties.size >= 2);
 }
 
+function isEffectSchemaMember(context: OxlintContext, node: unknown, name: string): boolean {
+  if (!isObjectValue(node) || node.type !== "MemberExpression" || node.computed ||
+    !isIdentifier(node.property, name) || !isIdentifier(node.object)) return false;
+  for (let scope: Scope | null = context.sourceCode.getScope(node.object as unknown as ESTree.Node); scope; scope = scope.upper) {
+    const binding = scope.set.get(node.object.name);
+    if (!binding) continue;
+    const definition = binding.defs[0];
+    if (binding.defs.length !== 1 || definition?.type !== "ImportBinding") return false;
+    const specifier = definition.node as unknown as Node;
+    const declaration = definition.parent as unknown as Node;
+    if (specifier.importKind === "type" || declaration.importKind === "type") return false;
+    const source = getImportSource(declaration);
+    return (source === "effect" && specifier.type === "ImportSpecifier" && isIdentifier(specifier.imported, "Schema")) ||
+      (source === "effect/Schema" && specifier.type === "ImportNamespaceSpecifier");
+  }
+  return false;
+}
+
+function configuredBooleanPair(
+  context: OxlintContext,
+  fields: unknown,
+  pairs: readonly (readonly [string, string])[],
+) {
+  if (!isObjectValue(fields) || fields.type !== "ObjectExpression" || !Array.isArray(fields.properties)) return undefined;
+  const booleans = new Set<string>();
+  for (const property of fields.properties) {
+    if (!isObjectValue(property) || property.type !== "Property" || property.computed) return undefined;
+    const key = property.key;
+    const name = isIdentifier(key) ? key.name : isObjectValue(key) && key.type === "Literal" ? key.value : undefined;
+    if (typeof name !== "string") continue;
+    if (isEffectSchemaMember(context, property.value, "Boolean")) booleans.add(name);
+    else booleans.delete(name);
+  }
+  return pairs.find(([first, second]) => booleans.has(first) && booleans.has(second));
+}
+
 function isAdhocEffectFail(node: unknown): boolean {
   return isEffectMemberCallNamed(node, "fail") && isStringLiteral(firstArgument(node));
 }
@@ -6258,10 +6294,40 @@ const noDomainLogicInConditional = defineRule({
 });
 
 const noImplicitStateMachineObject = defineRule({
+  meta: {
+    schema: [{
+      type: "object",
+      properties: {
+        schemaFlagPairs: {
+          type: "array",
+          items: {
+            type: "array",
+            minItems: 2,
+            maxItems: 2,
+            uniqueItems: true,
+            items: { type: "string" },
+          },
+        },
+      },
+      additionalProperties: false,
+    }],
+  },
   create(context: OxlintContext) {
     let hasEffectEcosystemImport = false;
+    const configuredPairs = rulePathOptions(context).schemaFlagPairs;
+    const pairs = Array.isArray(configuredPairs)
+      ? configuredPairs.filter((pair): pair is [string, string] =>
+        Array.isArray(pair) && pair.length === 2 && pair.every((flag) => typeof flag === "string") && pair[0] !== pair[1])
+      : [];
 
     return {
+      CallExpression(node) {
+        if (pairs.length === 0 || !isEffectSchemaMember(context, node.callee, "Struct")) return;
+        const pair = configuredBooleanPair(context, node.arguments[0], pairs);
+        if (pair) {
+          report(context, node, `Model lifecycle flags ${pair.join(" and ")} as a tagged union.`);
+        }
+      },
       ImportDeclaration(node: any) {
         const source = getImportSource(node);
         if (source && isEffectEcosystemImport(source)) {

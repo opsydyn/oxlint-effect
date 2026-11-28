@@ -27,6 +27,20 @@ function runOxlint(fileName: string, configFileName = "oxlint.config.ts") {
 }
 
 describe("linteffect oxlint integration", () => {
+  it("checks configured lifecycle flag pairs in Effect schemas", () => {
+    const result = runOxlint("schema-state-flags.ts", "oxlint.schema-state-flags.config.ts");
+    expect(result.status).toBe(1);
+    expect([...result.output.matchAll(/linteffect\(([^)]+)\)/g)].map(match => match[1])).toEqual([
+      "no-implicit-state-machine-object",
+      "no-implicit-state-machine-object",
+    ]);
+    expect(result.output).toContain("lifecycle flags open and asking");
+    expect(result.output).toContain("lifecycle flags pending and complete");
+    expect(runOxlint("schema-state-flags.ts").output).not.toContain(
+      "linteffect(no-implicit-state-machine-object)",
+    );
+  });
+
   it("retains exact explicitly opted-in style diagnostics", () => {
     const result = runOxlint("policy-recalibration.ts", "oxlint.policy-style.config.ts");
     expect(result.status).toBe(1);
