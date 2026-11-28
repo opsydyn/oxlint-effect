@@ -10,7 +10,6 @@ const values = [1, 2, 3];
 
 // EXPECT: typescript/no-misused-promises
 // QA: The callback returns a Promise where the consumer expects void.
-values.forEach(async (value) => {
+values.forEach(async () => {
   await loadValue();
-  void value;
 });
