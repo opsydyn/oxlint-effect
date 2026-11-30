@@ -5499,11 +5499,7 @@ function uiKey(node: unknown, computed: unknown): string | undefined {
   return !computed && isIdentifier(node) ? node.name : isObjectValue(node) && isStringLiteral(node) ? node.value as string : undefined;
 }
 
-function uiFactoryNamespace(node: unknown, context: OxlintContext): string | undefined {
-  if (!isObjectValue(node)) return undefined;
-  if (node.type === "MemberExpression" && !node.computed && isIdentifier(node.property)) {
-    return uiFactoryNamespace(node.object, context) === `package:${node.property.name}` ? node.property.name : undefined;
-  }
+function uiImport(node: unknown, context: OxlintContext) {
   if (!isIdentifier(node)) return undefined;
   const binding = uiBinding(node, context);
   const def = binding?.defs[0];
@@ -5511,12 +5507,19 @@ function uiFactoryNamespace(node: unknown, context: OxlintContext): string | und
   const specifier = def.node as unknown as Node;
   const declaration = def.parent as unknown as Node;
   if (specifier.importKind === "type" || declaration.importKind === "type") return undefined;
-  const source = getImportSource(declaration);
+  const imported = specifier.imported as Node | undefined;
+  return { source: getImportSource(declaration) ?? "", name: specifier.type === "ImportNamespaceSpecifier" ? "*" : imported?.name ?? imported?.value };
+}
+
+function uiFactoryNamespace(node: unknown, context: OxlintContext): string | undefined {
+  if (!isObjectValue(node)) return undefined;
+  if (node.type === "MemberExpression" && !node.computed && isIdentifier(node.property)) {
+    return uiFactoryNamespace(node.object, context) === `package:${node.property.name}` ? node.property.name : undefined;
+  }
+  const { source, name } = uiImport(node, context) ?? {};
   const namespace = source === "@effect/ui" ? "Component" : source === "@effect/ui/html" ? "Html" : undefined;
   if (!namespace) return undefined;
-  if (specifier.type === "ImportNamespaceSpecifier") return `package:${namespace}`;
-  const imported = specifier.imported as Node | undefined;
-  return (imported?.name ?? imported?.value) === namespace ? namespace : undefined;
+  return name === "*" ? `package:${namespace}` : name === namespace ? namespace : undefined;
 }
 
 function uiDefinition(node: unknown, context: OxlintContext): boolean {
@@ -5550,6 +5553,18 @@ function uiFields(node: unknown): Map<string, unknown> {
 const uiIoCalls = new Set(["fetch", "setTimeout", "setInterval", "requestAnimationFrame", "queueMicrotask", "addEventListener", "removeEventListener"]);
 const uiIoResources = new Set(["document", "localStorage", "sessionStorage"]);
 const uiIoConstructors = new Set(["WebSocket", "XMLHttpRequest", "EventSource"]);
+
+function uiHostWork(node: Node, context: OxlintContext): string | undefined {
+  const global = (value: unknown) => isIdentifier(value) && !uiBinding(value, context)?.defs.length;
+  const names = node.type === "MemberExpression" ? uiIoResources : node.type === "NewExpression" ? uiIoConstructors : uiIoCalls;
+  const target = (node.type === "MemberExpression" ? node : node.callee) as Node;
+  if (isIdentifier(target) && names.has(target.name) && global(target)) return target.name;
+  if (target.type !== "MemberExpression") return undefined;
+  const object = target.object;
+  if (node.type === "MemberExpression" && isIdentifier(object) && names.has(object.name) && global(object)) return object.name;
+  const name = uiKey(target.property, target.computed);
+  return name && names.has(name) && (isIdentifier(object, "window") || isIdentifier(object, "globalThis")) && global(object) ? name : undefined;
+}
 
 const uiRunner = /^run(?:Sync(?:Exit)?|Promise(?:Exit)?|Fork|Callback)$/;
 
@@ -5587,24 +5602,17 @@ const effectUiPureCallbackRule = (runtime: boolean) => defineRule({
       }
       return undefined;
     };
-    const isGlobal = (node: unknown) => isIdentifier(node) && !uiBinding(node, context)?.defs.length;
-    const globalObject = (node: unknown) => isIdentifier(node) &&
-      (node.name === "window" || node.name === "globalThis") && isGlobal(node);
     const roleFor = (node: Node) => {
       const owner = enclosing(node);
       return owner && pure.get(owner);
     };
-    const check = (node: Node, name: string | undefined) => {
+    const check = (value: ESTree.Node | Node) => {
+      const node = value as Node;
+      const name = uiHostWork(node, context);
+      if (!name) return;
       const role = roleFor(node);
-      if (role && name) report(context, node,
+      if (role) report(context, node,
         `Rule: keep Effect UI ${role} callbacks pure. Why: ${name} performs unmanaged host work. Fix: describe the work in an owned Command, Subscription, Mount, Query or Layer.`);
-    };
-    const checkCall = (node: Node, names: ReadonlySet<string>) => {
-      const callee = node.callee as Node;
-      if (isIdentifier(callee) && names.has(callee.name) && isGlobal(callee)) check(node, callee.name);
-      if (callee.type !== "MemberExpression") return;
-      const key = uiKey(callee.property, callee.computed);
-      if (key && names.has(key) && globalObject(callee.object)) check(node, key);
     };
     return {
       CallExpression(node: any) {
@@ -5632,7 +5640,7 @@ const effectUiPureCallbackRule = (runtime: boolean) => defineRule({
             }
           }
         }
-        if (!runtime) checkCall(node, uiIoCalls);
+        if (!runtime) check(node);
         else {
           const role = roleFor(node);
           const escape = role && uiExecutedRunner(node, context);
@@ -5640,25 +5648,102 @@ const effectUiPureCallbackRule = (runtime: boolean) => defineRule({
             `Rule: keep Effect runtime calls out of Effect UI ${role} callbacks. Why: a direct runner bypasses UI ownership. Fix: describe UI work with $.run(Command) or an owned Subscription, Mount, Query or Layer.`);
         }
       },
-      ...(!runtime && {
-        NewExpression(node: any) {
-          checkCall(node, uiIoConstructors);
-        },
-        MemberExpression(node: any) {
-          if (isIdentifier(node.object) && uiIoResources.has(node.object.name) && isGlobal(node.object)) {
-            check(node, node.object.name);
-          } else {
-            const key = uiKey(node.property, node.computed);
-            if (key && uiIoResources.has(key) && globalObject(node.object)) check(node, key);
-          }
-        },
-      }),
+      ...(!runtime && { NewExpression: check, MemberExpression: check }),
     };
   },
 });
 
 const noEffectUiIoInPureCallbacks = effectUiPureCallbackRule(false);
 const noEffectUiRuntimeEscape = effectUiPureCallbackRule(true);
+
+const uiBoundarySubpath = /^(?:@effect\/ui\/(Command|Mount|Query|Subscription)|effect\/(Layer))$/;
+const uiServiceFactory = /^(?:Command\.Service|Query\.(?:Service|InfiniteService|StreamService))$/;
+const uiBoundaryFactory = /^(?:Command\.make|Mount\.make(?:Stream)?|Subscription\.(?:make|direct)|Layer\.(?:(?:succeed|sync|effect)(?:Context)?|effectDiscard))$/;
+
+function uiBoundaryApi(node: Node, context: OxlintContext): string {
+  const subpath = (source: string) => {
+    const matches = uiBoundarySubpath.exec(source);
+    return matches?.[1] ?? matches?.[2];
+  };
+  const fromBarrel = (source: string, name: string) =>
+    (name === "Layer" ? source === "effect" : source === "@effect/ui") ? name : undefined;
+  if (node.type === "MemberExpression" && isIdentifier(node.property) && !node.computed) {
+    const object = node.object as Node;
+    let owner: string | undefined;
+    if (object.type === "MemberExpression" && isIdentifier(object.property) && !object.computed) {
+      const imported = uiImport(object.object, context);
+      if (imported?.name === "*") owner = fromBarrel(imported.source, object.property.name);
+    } else {
+      const imported = uiImport(object, context);
+      if (imported) owner = imported.name === "*" ? subpath(imported.source) :
+        typeof imported.name === "string" ? fromBarrel(imported.source, imported.name) : undefined;
+    }
+    return owner ? `${owner}.${node.property.name}` : "";
+  }
+  const imported = uiImport(node, context);
+  const owner = imported && subpath(imported.source);
+  return owner && imported?.name !== "*" ? `${owner}.${imported?.name}` : "";
+}
+
+function uiServiceLayer(callee: Node, context: OxlintContext): boolean {
+  if (callee.type !== "MemberExpression" || callee.computed || !isIdentifier(callee.property, "toLayer")) return false;
+  const object = callee.object as Node;
+  let declaration: Node | undefined;
+  if (isIdentifier(object)) {
+    const binding = uiBinding(object, context);
+    const def = binding?.defs[0];
+    if (binding?.defs.length === 1 && def?.type === "ClassName") declaration = def.node as unknown as Node;
+  } else if (object.type === "ThisExpression") {
+    // Only a static field initializer gives us a known receiver for `this`.
+    let child = callee;
+    for (let parent = child.parent as Node | undefined; parent; child = parent, parent = child.parent as Node | undefined) {
+      if (isFunctionLike(parent) || parent.type === "ClassBody") return false;
+      if (parent.type === "PropertyDefinition") {
+        if (parent.static && parent.value === child) declaration = (parent.parent as Node | undefined)?.parent as Node | undefined;
+        break;
+      }
+    }
+  }
+  const base = declaration?.superClass as Node | undefined;
+  if (base?.type !== "CallExpression" || (base.callee as Node).type !== "CallExpression") return false;
+  const members = (declaration?.body as Node).body as Node[];
+  if (members.some(member => member.static && [undefined, "toLayer"].includes(uiKey(member.key, member.computed)))) return false;
+  return uiServiceFactory.test(uiBoundaryApi((base.callee as Node).callee as Node, context));
+}
+
+const noEffectUiEagerBoundaryIo = defineRule({
+  create(context: OxlintContext) {
+    if (effectVersionFor(context.options) === 3 || !context.sourceCode.ast.body.some(statement =>
+      statement.type === "ImportDeclaration" && statement.importKind !== "type" &&
+      /^@effect\/ui(?:$|\/)/.test(statement.source.value) &&
+      statement.specifiers.some(specifier => specifier.type !== "ImportSpecifier" || specifier.importKind !== "type"))) return {};
+    const argumentsToBoundary = new WeakSet<Node>();
+    const check = (value: ESTree.Node | Node) => {
+      const node = value as Node;
+      for (let owner: Node | undefined = node; owner; owner = owner.parent as Node | undefined) {
+        if (isFunctionLike(owner) || owner.type === "ClassBody") return;
+        if (!argumentsToBoundary.has(owner)) continue;
+        const io = uiHostWork(node, context) || (node.type === "CallExpression" && uiExecutedRunner(node, context));
+        if (io) report(context, typeof io === "string" ? node : io,
+          "Rule: keep Effect UI boundary arguments free of eager I/O. Why: JavaScript evaluates arguments before the boundary can own the work. Fix: move I/O into the managed callback or a lazy Effect.");
+        return;
+      }
+    };
+    return {
+      CallExpression(node: any) {
+        const callee = node.callee as Node;
+        const curried = callee.type === "CallExpression";
+        const api = uiBoundaryApi(curried ? callee.callee as Node : callee, context);
+        if (uiBoundaryFactory.test(api) || (curried && uiServiceFactory.test(api)) || uiServiceLayer(callee, context)) {
+          for (const argument of node.arguments as Node[]) argumentsToBoundary.add(argument);
+        }
+        check(node);
+      },
+      NewExpression: check,
+      MemberExpression: check,
+    };
+  },
+});
 
 const noAtomRegistryEffectSync = createVersionedEffectCallbackRule(
   findAtomOperationInsideEffectSync,
@@ -7778,6 +7863,7 @@ const rules = {
   "no-render-side-effects": noRenderSideEffects,
   "no-effect-ui-io-in-pure-callbacks": noEffectUiIoInPureCallbacks,
   "no-effect-ui-runtime-escape": noEffectUiRuntimeEscape,
+  "no-effect-ui-eager-boundary-io": noEffectUiEagerBoundaryIo,
   "no-atom-registry-effect-sync": noAtomRegistryEffectSync,
   "no-family-collection-read": noFamilyCollectionRead,
   "no-inline-runtime-provide": noInlineRuntimeProvide,

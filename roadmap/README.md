@@ -36,9 +36,9 @@ No service-provision detector was added. General test adequacy remains review
 work unless a narrow deterministic failure can be established.
 
 [16 Effect UI Strict](16-effect-ui-strict/README.md) adds the Effect 4 opt-in
-rules for direct host I/O and direct Effect runtime escapes in pure
-callbacks. Eager boundary inputs remain separate work; the existing
-recommended presets are unchanged.
+rules for direct host I/O and Effect runtime escapes in pure callbacks, and
+eager arguments to managed boundaries. The initial three-rule scope is
+complete; existing recommended presets are unchanged.
 
 This roadmap starts after Biome rule parity. The existing top-level `ROADMAP.md`
 remains the parity record. This directory tracks new linting rules inspired by

@@ -8,6 +8,7 @@ import * as presets from "../src/index";
 const root = resolve(import.meta.dir, "..");
 const id = "linteffect/no-effect-ui-io-in-pure-callbacks";
 const escape = "linteffect/no-effect-ui-runtime-escape";
+const eager = "linteffect/no-effect-ui-eager-boundary-io";
 const fixtures = join(root, "examples/effect-ui-consumer/src");
 
 function inspect(source: string, legacy = false, rule = id) {
@@ -54,7 +55,6 @@ Def.update(() => {
   // EXPECT:
   window.addEventListener("resize", resize);
 });
-
 Def.fragment(h => {
   // EXPECT:
   document.querySelector("body");
@@ -119,15 +119,18 @@ BrowserHost.mount(App, {}, document.getElementById("app"));
     expect(presets.effectUiStrict.rules).toEqual({
       [id]: ["error", { effectVersion: 4 }],
       [escape]: ["error", { effectVersion: 4 }],
+      [eager]: ["error", { effectVersion: 4 }],
     });
     expect(presets.effectUiStrictRules).toBe(presets.effectUiStrict.rules);
     expect(presets.effectUiStrict.jsPlugins).toBe(presets.jsPlugins);
     for (const config of [presets.recommended, presets.typeAware, presets.effect3.recommended, presets.effect3.typeAware, presets.effect3]) {
       expect("allRules" in config ? config.allRules : config.rules).not.toHaveProperty(id);
       expect("allRules" in config ? config.allRules : config.rules).not.toHaveProperty(escape);
+      expect("allRules" in config ? config.allRules : config.rules).not.toHaveProperty(eager);
     }
     expect(presets.allRules).toHaveProperty(id);
     expect(presets.allRules).toHaveProperty(escape);
+    expect(presets.allRules).toHaveProperty(eager);
   });
 });
 
@@ -176,5 +179,59 @@ function shadows(Fx, Ops, runExit, withEnv, apply) {
   });
 }`;
     expect(inspect(source, false, escape)).toEqual(lintedLines(source));
+  });
+});
+
+describe("Effect UI eager boundary arguments", () => {
+  it("reports the six annotated eager sites but not the deferred bodies or host startup", () => {
+    const bad = readFileSync(join(fixtures, "eager-boundary-io.bad.ts"), "utf8");
+    expect(lintedLines(bad)).toHaveLength(6);
+    expect(inspect(bad, false, eager)).toEqual(lintedLines(bad));
+    expect(inspect(bad, true, eager)).toEqual([]);
+    expect(inspect(readFileSync(join(fixtures, "pure-callbacks.good.ts"), "utf8"), false, eager)).toEqual([]);
+  });
+
+  it("resolves value imports, local UI services and nested arguments without entering callbacks", () => {
+    const source = `
+import * as Ui from "@effect/ui";
+import { Mount as M } from "@effect/ui";
+import { direct as attach } from "@effect/ui/Subscription";
+import type { Command as TypeOnly } from "@effect/ui";
+import { Effect, Layer as Layers } from "effect";
+import { Query as Fake } from "./ui";
+class Load extends Ui.Query.Service()("Load", {}) {}
+class Other extends Fake.Service()("Other", {}) {}
+class Override extends Ui.Query.Service()("Override", {}) { static toLayer(value) { return value; } }
+Load.toLayer(
+  // EXPECT:
+  Effect.succeed(window["fetch"]("/load")),
+);
+attach("clock", [], {
+  // EXPECT:
+  socket: new WebSocket("wss://example.invalid"),
+}, () => { document.createElement("div"); return () => {}; });
+Layers.sync(Service, () => fetch("/deferred"));
+Ui.Command.make("safe", {}, () => Effect.promise(() => fetch("/deferred")));
+M.make("safe", { paint() { document.querySelector("body"); } }, render);
+TypeOnly.make(fetch("/"), {}, run);
+Other.toLayer(fetch("/"));
+Override.toLayer(fetch("/"));
+unknown.make(fetch("/"));
+const late = fetch("/not-traced");
+Load.toLayer(late);
+function shadow(Ui, M, attach, Load, Layers, fetch) {
+  Ui.Command.make(window.fetch("/bad"));
+  M.make(window.fetch("/bad"));
+  attach(window.fetch("/bad"));
+  Load.toLayer(window.fetch("/bad"));
+  Layers.succeed(Tag, window.fetch("/bad"));
+}
+function mock(fetch) {
+  Ui.Command.make(fetch("/mock"));
+}
+`;
+    expect(inspect(source, false, eager)).toEqual(lintedLines(source));
+    expect(inspect(`import { Layer } from "effect"; Layer.succeed(Tag, fetch("/"));`, false, eager)).toEqual([]);
+    expect(inspect(`import type { Query } from "@effect/ui"; import { Layer } from "effect"; Layer.succeed(Tag, fetch("/"));`, false, eager)).toEqual([]);
   });
 });

@@ -51,6 +51,16 @@ descriptors and standalone host startup clean. Do not infer ownership
 through runtime objects, stored runners or helpers. The existing 32,000-byte
 cap still applies.
 
-Recheck this boundary and measure size before adding the eager-argument rule.
-Rolling back the feature removes the standalone preset, its rules, and the
-corresponding measured budget revision.
+The eager-argument follow-up checks statically identified constructor
+arguments, including nested expressions and verified local Command/Query
+service Layers. Callback bodies and class bodies stop the argument walk;
+callers can still construct another boundary inside them. This is independent
+of whether the site is in a pure projection. Intentional overlap there
+preserves both standalone rule contracts. No dataflow across variables or
+imports is inferred. Effect Layer constructors are checked only in files
+with Effect UI value imports.
+
+The eager rule takes the measured bundle from 31,909 to 32,574 Brotli bytes.
+Raise the full artifact cap from 32,000 to 33,000 bytes, with no packaging
+exclusions or runtime dependencies. Rolling back the feature removes the
+standalone preset, its rules, and the corresponding measured budget revisions.

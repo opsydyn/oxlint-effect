@@ -147,5 +147,6 @@
   "require-span-on-public-service-method": "roadmap/08-testing-observability-and-qa/README.md",
   "warn-effect-sync-wrapper": "legacy/parity",
   "no-effect-ui-io-in-pure-callbacks": "roadmap/16-effect-ui-strict/README.md",
-  "no-effect-ui-runtime-escape": "roadmap/16-effect-ui-strict/README.md"
+  "no-effect-ui-runtime-escape": "roadmap/16-effect-ui-strict/README.md",
+  "no-effect-ui-eager-boundary-io": "roadmap/16-effect-ui-strict/README.md"
 }

@@ -1,6 +1,6 @@
 import { Command, Mount, Query, Subscription, UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
-import { Effect, Layer, Schema, Stream } from "effect";
+import { Context, Effect, Layer, Schema, Stream } from "effect";
 
 const Message = UiSchema.TaggedEnum({ Clicked: {}, Measured: { width: Schema.Number }, Ticked: {} });
 
@@ -14,6 +14,18 @@ class CountQuery extends Query.Service<CountQuery>()("counter/CountQuery", { suc
 
 const Measure = Mount.make("Measure", {}, (node: HTMLElement) =>
   Effect.sync(() => node.getBoundingClientRect().width));
+
+export const Refresh = Command.make("Refresh", {}, () =>
+  Effect.promise(() => fetch("/api/status")));
+
+export const Clock = Subscription.make("clock", [], () => Stream.fromEffect(
+  Effect.sync(() => localStorage.getItem("clock-offset")),
+));
+
+class Status extends Context.Service<Status, number>()("status") {}
+
+export const StatusLayer = Layer.effect(Status, Effect.promise(async () =>
+  (await fetch("/api/status")).status));
 
 const Def = Html.component({
   name: "StrictCounter",

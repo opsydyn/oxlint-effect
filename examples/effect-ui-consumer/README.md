@@ -8,6 +8,7 @@ their locked dependencies:
 | --- | --- |
 | [Direct host I/O](src/pure-callbacks.bad.ts) | Five `no-effect-ui-io-in-pure-callbacks` errors |
 | [Direct Effect runners](src/runtime-escape.bad.ts) | Five `no-effect-ui-runtime-escape` errors |
+| [Eager boundary arguments](src/eager-boundary-io.bad.ts) | Six `no-effect-ui-eager-boundary-io` errors across Command, Subscription, Mount, Query, and Layer |
 | [Managed boundaries and host startup](src/pure-callbacks.good.ts) | Zero errors |
 
 From the repository root, after installing root dependencies:

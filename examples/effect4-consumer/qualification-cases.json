@@ -3616,5 +3616,20 @@
     "expectedByFile": {
       "src/effect-ui/runtime-escape.bad.ts": { "linteffect/no-effect-ui-runtime-escape": 5 }
     }
+  },
+  {
+    "rule": "no-effect-ui-eager-boundary-io",
+    "version": 4,
+    "classification": "adapted",
+    "variants": [
+      "eager host reads in Command and Mount construction and eager Effect execution inside a subscription Stream argument",
+      "eager Query service configuration and local Query toLayer fetch",
+      "eager fetch in a curried Effect Layer constructor; deferred callbacks and lazy Effects remain clean"
+    ],
+    "bad": ["src/effect-ui/eager-boundary-io.bad.ts"],
+    "good": ["src/effect-ui/pure-callbacks.good.ts"],
+    "expectedByFile": {
+      "src/effect-ui/eager-boundary-io.bad.ts": { "linteffect/no-effect-ui-eager-boundary-io": 6 }
+    }
   }
 ]

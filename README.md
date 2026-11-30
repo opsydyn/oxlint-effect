@@ -304,7 +304,7 @@ See the [optional packed-consumer check](examples/type-aware-consumer/README.md#
 The next minor release adds the Effect 4-only `effectUiStrict` preset for
 [`@effect/ui`](https://github.com/Effect-TS/ui). It is not available in 2.3.0.
 It does not change `recommended`, `typeAware`, or the shared group presets.
-Current `allRules` also includes it; `effect3.allRules` does not.
+Current `allRules` also includes these rules; `effect3.allRules` does not.
 
 ```ts
 import { defineConfig } from "oxlint";
@@ -324,8 +324,9 @@ type-aware backend is required by the plugin.
 | --- | --- | --- |
 | `linteffect/no-effect-ui-io-in-pure-callbacks` | Direct global fetch, timers, listeners, network constructors, and document/storage member access in verified Effect UI projections. | Keep state transitions and rendering replayable; move host work into an owned Command, Subscription, Mount, Query, or Layer. |
 | `linteffect/no-effect-ui-runtime-escape` | Direct Effect runners, invoked context-bound runners, and supported runner pipeline steps in those projections. | Keep the UI runtime in charge of starting work; issue a Command with `$.run(...)` instead of starting a separate Effect runtime. |
+| `linteffect/no-effect-ui-eager-boundary-io` | Direct host I/O or Effect runners evaluated while constructing recognised Command, Subscription, Mount, Query, or Layer boundaries. | Work passed to a boundary has already started unless you defer it in the managed callback or a lazy Effect. |
 
-Both rules resolve real value imports of `Component` and `Html`, including
+The two callback rules resolve real value imports of `Component` and `Html`, including
 aliases and namespace imports from `@effect/ui` and `@effect/ui/html`. They
 check direct or const-bound definitions, inline `make` projections
 (`init`, `update`, `view`, `subscriptions`, `head`), split `update`,
@@ -343,12 +344,25 @@ own just builds a runner. Method pipelines are checked only on direct
 `Effect.succeed`, `fail`, `sync`, `gen`, `promise`, `tryPromise`, or
 `suspend` calls.
 
+The eager-boundary rule checks arguments even outside UI projections. It
+recognises imported `Command.make`, `Mount.make/makeStream`,
+`Subscription.make/direct`, Command and Query service factory applications,
+local service `toLayer` calls, and core `Layer` constructors in files that
+value-import Effect UI. It checks nested argument expressions without entering
+function bodies. For example, `Layer.effect(Tag, Effect.succeed(fetch(url)))`
+starts the request before the Layer builds. Pass
+`Layer.effect(Tag, Effect.promise(() => fetch(url)))` when the service should
+be the response rather than an already-started promise. The service type must
+match that change.
+
 These are syntax-local checks, not a proof of purity. Imported helpers,
 unknown callbacks, aliased globals, spread options, stored runner aliases,
-and arbitrary runtime objects are outside their scope. There is no autofix. See the
+arbitrary runtime objects, and imported service or issued descriptor factories
+are outside their scope. An eager argument inside a verified pure callback can
+trigger both a boundary and a callback rule. There is no autofix. See the
 [pinned examples](examples/effect-ui-consumer/README.md) and
 [Effect UI roadmap](roadmap/16-effect-ui-strict/README.md). This addition
-revises the single measured runtime cap to 32 kB; see
+revises the single measured runtime cap to 33 kB; see
 [ADR 0005](docs/adr/0005-effect-ui-strict-boundaries.md).
 
 ### Configure One Rule Group

@@ -26,6 +26,7 @@ export const versionSensitiveRules = [
   "no-inline-runtime-provide",
   "no-effect-ui-io-in-pure-callbacks",
   "no-effect-ui-runtime-escape",
+  "no-effect-ui-eager-boundary-io",
   "no-console-in-effect-flow",
   "no-effect-log-without-structured-context",
   "require-span-on-public-service-method",
@@ -118,5 +119,9 @@ export const legacyOnlyRules = [
   "no-effect-orElse-ladder",
 ] as const;
 
-export const effectUiStrictRuleNames = ["no-effect-ui-io-in-pure-callbacks", "no-effect-ui-runtime-escape"] as const;
+export const effectUiStrictRuleNames = [
+  "no-effect-ui-io-in-pure-callbacks",
+  "no-effect-ui-runtime-escape",
+  "no-effect-ui-eager-boundary-io",
+] as const;
 export const currentOnlyRules = effectUiStrictRuleNames;

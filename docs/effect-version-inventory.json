@@ -2263,5 +2263,14 @@
       "src/index.ts: noEffectUiRuntimeEscape and uiExecutedRunner; opt-in Effect 4 preset and explicit legacy no-op.",
       "tests/effect-ui.test.ts; locked Effect UI and Effect 4.1.6 typecheck; packed Effect 4 lint declares five exact direct, contextual, and piped runner sites with clean owned work and host bootstrap."
     ]
+  },
+  "no-effect-ui-eager-boundary-io": {
+    "sensitive": true,
+    "applicability": { "3": false, "4": true },
+    "qualification": { "3": "not-applicable", "4": "qualified" },
+    "evidence": [
+      "src/index.ts: noEffectUiEagerBoundaryIo; resolves boundary imports and local service layers; legacy selection is a no-op.",
+      "tests/effect-ui.test.ts; locked Effect UI and Effect 4.1.6 typecheck; packed Effect 4 lint declares six eager sites and no warnings in deferred controls."
+    ]
   }
 }
