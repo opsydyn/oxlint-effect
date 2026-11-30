@@ -1,5 +1,35 @@
 # @opsydyn/oxlint-effect
 
+## 2.5.0
+
+### Minor Changes
+
+- 261ce8a: Complete the opt-in Effect 4 `effectUiStrict` preset with
+  `no-effect-ui-eager-boundary-io`. Flag synchronous argument evaluation that
+  touches host resources or starts an Effect before a recognised Command,
+  Subscription, Mount, Query, or Layer can own it. Deferred callbacks and host
+  bootstrap remain valid. The default presets and Effect 3 are unchanged.
+  Raise the measured full bundle limit from 32 kB to 33 kB.
+- 35d2068: Add `no-effect-ui-runtime-escape` to the opt-in Effect 4 `effectUiStrict`
+  preset. Detect direct, context-bound and supported piped Effect runners
+  inside recognised pure UI callbacks while preserving `$.run(Command)`,
+  managed descriptors and host bootstrap. The recommended presets and
+  Effect 3 policy are unchanged.
+- bf9ed39: Add the opt-in Effect 4 `effectUiStrict` preset and rules-only companion.
+  Detect direct host I/O in recognised Effect UI pure callbacks while preserving
+  Command issuance, managed descriptors, Query reads, and host bootstrap. Existing
+  recommended presets and legacy rule maps are unchanged. Add pinned fixtures and
+  packed lint qualification, with no new runtime dependencies. Raise the measured
+  runtime cap from 31 kB to 32 kB for this rule.
+
+### Patch Changes
+
+- 38330ae: Add service-provision guidance and paired Effect 4 and legacy Effect 3 examples.
+  Distinguish ambient dependencies, intentional environment pins, dynamic overrides,
+  and resource ownership. Packed runtime and type contracts show when removing a
+  provision changes behaviour or requirements, and why a pin cannot extend scope.
+  Uncertain cases stay review-only; no rules, presets, or runtime dependencies change.
+
 ## 2.4.0
 
 ### Minor Changes
