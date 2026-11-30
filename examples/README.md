@@ -159,6 +159,10 @@ diagnostics can be treated as implementation gaps.
 
 ## npm Consumer Example
 
+The [Effect UI consumer](effect-ui-consumer/README.md) is separate from the
+legacy app examples. It pins an Effect UI snapshot and contains intentional
+I/O diagnostics and clean Effect 4 controls for the opt-in preset.
+
 `npm-consumer` is a tiny standalone consumer that installs
 the published 1.x `@opsydyn/oxlint-effect` package from npm instead of using
 the local source plugin.

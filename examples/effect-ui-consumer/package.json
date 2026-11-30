@@ -1,0 +1,9 @@
+{
+  "name": "oxlint-effect-ui-consumer",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@85b64f6",
+    "effect": "4.1.6"
+  }
+}

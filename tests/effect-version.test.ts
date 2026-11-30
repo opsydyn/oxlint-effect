@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import plugin from "../src/index";
 import { allRules, effect3, ruleGroups } from "../src/index";
-import { effectVersionFor, withEffectVersionSchema, versionSensitiveRules, legacyOnlyRules } from "../src/effect-version";
+import { currentOnlyRules, effectVersionFor, withEffectVersionSchema, versionSensitiveRules, legacyOnlyRules } from "../src/effect-version";
 
 const inventoryPath = "docs/effect-version-inventory.json";
 
@@ -69,6 +69,7 @@ describe("Effect version audit inventory", () => {
     expect(Object.keys(inventory).sort()).toEqual(Object.keys(plugin.rules).sort());
     expect(Object.keys(inventory).filter((name) => inventory[name].sensitive).sort()).toEqual([...versionSensitiveRules].sort());
     expect(Object.keys(inventory).filter((name) => !inventory[name].applicability[4]).sort()).toEqual([...legacyOnlyRules].sort());
+    expect(Object.keys(inventory).filter((name) => !inventory[name].applicability[3]).sort()).toEqual([...currentOnlyRules].sort());
     for (const entry of Object.values(inventory) as any[]) {
       expect(entry.evidence.length).toBeGreaterThan(0);
       for (const major of [3, 4]) {

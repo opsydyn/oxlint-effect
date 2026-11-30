@@ -1,5 +1,5 @@
 import { definePlugin, defineRule } from "@oxlint/plugins";
-import { effectVersionFor, legacyOnlyRules, versionSensitiveRules, withEffectVersionSchema } from "./effect-version.ts";
+import { currentOnlyRules, effectUiStrictRuleNames, effectVersionFor, legacyOnlyRules, versionSensitiveRules, withEffectVersionSchema } from "./effect-version.ts";
 import type { EffectVersion } from "./effect-version.ts";
 export type { EffectVersion } from "./effect-version.ts";
 import type { RuleOptionsSchema } from "@oxlint/plugins";
@@ -5487,6 +5487,145 @@ const noRenderSideEffects = defineRule({
   },
 });
 
+function uiBinding(node: Node & { name: string }, context: OxlintContext) {
+  for (let scope: Scope | null = context.sourceCode.getScope(node as unknown as ESTree.Node); scope; scope = scope.upper) {
+    const binding = scope.set.get(node.name);
+    if (binding) return binding;
+  }
+  return undefined;
+}
+
+function uiKey(node: unknown, computed: unknown): string | undefined {
+  return !computed && isIdentifier(node) ? node.name : isObjectValue(node) && isStringLiteral(node) ? node.value as string : undefined;
+}
+
+function uiFactoryNamespace(node: unknown, context: OxlintContext): string | undefined {
+  if (!isObjectValue(node)) return undefined;
+  if (node.type === "MemberExpression" && !node.computed && isIdentifier(node.property)) {
+    return uiFactoryNamespace(node.object, context) === `package:${node.property.name}` ? node.property.name : undefined;
+  }
+  if (!isIdentifier(node)) return undefined;
+  const binding = uiBinding(node, context);
+  const def = binding?.defs[0];
+  if (binding?.defs.length !== 1 || def?.type !== "ImportBinding") return undefined;
+  const specifier = def.node as unknown as Node;
+  const declaration = def.parent as unknown as Node;
+  if (specifier.importKind === "type" || declaration.importKind === "type") return undefined;
+  const source = getImportSource(declaration);
+  const namespace = source === "@effect/ui" ? "Component" : source === "@effect/ui/html" ? "Html" : undefined;
+  if (!namespace) return undefined;
+  if (specifier.type === "ImportNamespaceSpecifier") return `package:${namespace}`;
+  const imported = specifier.imported as Node | undefined;
+  return (imported?.name ?? imported?.value) === namespace ? namespace : undefined;
+}
+
+function uiDefinition(node: unknown, context: OxlintContext): boolean {
+  if (isIdentifier(node)) {
+    const binding = uiBinding(node, context);
+    const def = binding?.defs[0];
+    node = binding?.defs.length === 1 && def?.type === "Variable" &&
+      def.parent?.type === "VariableDeclaration" && def.parent.kind === "const" &&
+      def.node.type === "VariableDeclarator" && isIdentifier(def.node.id)
+      ? def.node.init : undefined;
+  }
+  if (!isObjectValue(node) || node.type !== "CallExpression") return false;
+  const callee = node.callee as Node;
+  return callee.type === "MemberExpression" && !callee.computed && isIdentifier(callee.property) &&
+    ((callee.property.name === "define" && uiFactoryNamespace(callee.object, context) === "Component") ||
+     (callee.property.name === "component" && uiFactoryNamespace(callee.object, context) === "Html"));
+}
+
+function uiFields(node: unknown): Map<string, unknown> {
+  const fields = new Map<string, unknown>();
+  if (!isObjectValue(node) || node.type !== "ObjectExpression") return fields;
+  // An opaque spread or accessor prevents proving which callback the runtime receives.
+  for (const property of node.properties as Node[]) {
+    const key = uiKey(property.key, property.computed);
+    if (key === undefined || property.kind !== "init") return new Map();
+    fields.set(key, property.value);
+  }
+  return fields;
+}
+
+const uiIoCalls = new Set(["fetch", "setTimeout", "setInterval", "requestAnimationFrame", "queueMicrotask", "addEventListener", "removeEventListener"]);
+const uiIoResources = new Set(["document", "localStorage", "sessionStorage"]);
+const uiIoConstructors = new Set(["WebSocket", "XMLHttpRequest", "EventSource"]);
+
+const noEffectUiIoInPureCallbacks = defineRule({
+  create(context: OxlintContext) {
+    if (effectVersionFor(context.options) === 3) return {};
+    if (!context.sourceCode.ast.body.some(statement => statement.type === "ImportDeclaration" &&
+      (statement.source.value === "@effect/ui" || statement.source.value === "@effect/ui/html"))) return {};
+    const pure = new WeakMap<Node, string>();
+    const mark = (fn: unknown, role: string) => {
+      if (isObjectValue(fn) && isFunctionLike(fn)) pure.set(fn, role);
+    };
+    const enclosing = (node: Node) => {
+      for (let owner = node.parent as Node | undefined; owner; owner = owner.parent as Node | undefined) {
+        if (isFunctionLike(owner)) return owner;
+        if (owner.type === "ClassBody") return undefined;
+      }
+      return undefined;
+    };
+    const isGlobal = (node: unknown) => isIdentifier(node) && !uiBinding(node, context)?.defs.length;
+    const globalObject = (node: unknown) => isIdentifier(node) &&
+      (node.name === "window" || node.name === "globalThis") && isGlobal(node);
+    const check = (node: Node, name: string | undefined) => {
+      const owner = enclosing(node);
+      const role = owner && pure.get(owner);
+      if (role && name) report(context, node,
+        `Rule: keep Effect UI ${role} callbacks pure. Why: ${name} performs unmanaged host work. Fix: describe the work in an owned Command, Subscription, Mount, Query or Layer.`);
+    };
+    const checkCall = (node: Node, names: ReadonlySet<string>) => {
+      const callee = node.callee as Node;
+      if (isIdentifier(callee) && names.has(callee.name) && isGlobal(callee)) check(node, callee.name);
+      if (callee.type !== "MemberExpression") return;
+      const key = uiKey(callee.property, callee.computed);
+      if (key && names.has(key) && globalObject(callee.object)) check(node, key);
+    };
+    return {
+      CallExpression(node: any) {
+        const callee = node.callee as Node;
+        if (callee.type === "MemberExpression" && !callee.computed && isIdentifier(callee.property)) {
+          const name = callee.property.name;
+          if (["make", "update", "view", "fragment"].includes(name) && uiDefinition(callee.object, context)) {
+            if (name === "make") {
+              for (const [field, value] of uiFields(node.arguments[0])) {
+                if (["init", "update", "view", "subscriptions", "head"].includes(field)) mark(value, field);
+                if (field === "update") for (const handler of uiFields(value).values()) mark(handler, field);
+              }
+            } else mark(node.arguments.at(-1), name);
+          } else if (name === "on") {
+            const owner = enclosing(node);
+            const role = owner && pure.get(owner);
+            const param = (owner?.params as unknown[] | undefined)?.[0];
+            if ((role === "view" || role === "fragment") && isIdentifier(param)) {
+              let base = callee.object as Node | undefined;
+              while (base?.type === "MemberExpression" || base?.type === "CallExpression") {
+                base = (base.type === "MemberExpression" ? base.object : base.callee) as Node | undefined;
+              }
+              const binding = uiBinding(param, context);
+              if (binding && isIdentifier(base) && uiBinding(base, context) === binding) mark(node.arguments[1], "event mapper");
+            }
+          }
+        }
+        checkCall(node, uiIoCalls);
+      },
+      NewExpression(node: any) {
+        checkCall(node, uiIoConstructors);
+      },
+      MemberExpression(node: any) {
+        if (isIdentifier(node.object) && uiIoResources.has(node.object.name) && isGlobal(node.object)) {
+          check(node, node.object.name);
+        } else {
+          const key = uiKey(node.property, node.computed);
+          if (key && uiIoResources.has(key) && globalObject(node.object)) check(node, key);
+        }
+      },
+    };
+  },
+});
+
 const noAtomRegistryEffectSync = createVersionedEffectCallbackRule(
   findAtomOperationInsideEffectSync,
   () => "Rule: do not wrap Atom/atomRegistry ops in Effect.sync. Why: it hides side effects and breaks atom flow. Fix: call Atom.get/Atom.set/Atom.update/Atom.modify/Atom.refresh directly.",
@@ -7603,6 +7742,7 @@ const rules = {
   "no-manual-effect-channels": noManualEffectChannels,
   "no-wrapgraphql-catchall": noWrapgraphqlCatchall,
   "no-render-side-effects": noRenderSideEffects,
+  "no-effect-ui-io-in-pure-callbacks": noEffectUiIoInPureCallbacks,
   "no-atom-registry-effect-sync": noAtomRegistryEffectSync,
   "no-family-collection-read": noFamilyCollectionRead,
   "no-inline-runtime-provide": noInlineRuntimeProvide,
@@ -7738,6 +7878,7 @@ const strictEffectCompositionRuleNames = [
 ] as const satisfies readonly RuleName[];
 
 type StrictRuleName = StrictTestingObservabilityAndQaRuleName |
+  typeof effectUiStrictRuleNames[number] |
   typeof strictConcurrencySafetyRuleNames[number] |
   typeof strictErrorModelingRuleNames[number] |
   typeof strictEffectFlowRuleNames[number] |
@@ -7753,13 +7894,13 @@ export type EffectRuleOptions = {
 export type EffectRuleEntry = "error" | ["error", EffectRuleOptions];
 
 type ApplicableRuleName<N extends RuleName, V extends EffectVersion> =
-  V extends 4 ? Exclude<N, typeof legacyOnlyRules[number]> : N;
+  V extends 4 ? Exclude<N, typeof legacyOnlyRules[number]> : Exclude<N, typeof currentOnlyRules[number]>;
 type VersionedRuleEntry<N extends RuleName, V extends EffectVersion> =
   N extends typeof versionSensitiveRules[number] ? ["error", { effectVersion: V }] : "error";
 
 function rulesFromNames<const T extends readonly RuleName[], const V extends EffectVersion>(ruleNames: T, version: V) {
   return Object.fromEntries(
-    ruleNames.filter((ruleName) => version === 3 || !(legacyOnlyRules as readonly string[]).includes(ruleName))
+    ruleNames.filter((ruleName) => !((version === 3 ? currentOnlyRules : legacyOnlyRules) as readonly string[]).includes(ruleName))
       .map((ruleName) => [`linteffect/${ruleName}`, (versionSensitiveRules as readonly string[]).includes(ruleName)
         ? ["error", { effectVersion: version }] : "error"]),
   ) as { [N in ApplicableRuleName<T[number], V> as `linteffect/${N}`]: VersionedRuleEntry<N, V> };
@@ -7984,6 +8125,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
 
   const allRules = rulesFromNames(Object.keys(rules) as RuleName[], version);
   const recommendedExcludedRuleNames = [
+    ...effectUiStrictRuleNames,
     ...strictTestingObservabilityAndQaRuleNames,
     ...strictConcurrencySafetyRuleNames,
     ...strictErrorModelingRuleNames,
@@ -8169,6 +8311,10 @@ export const {
 
 /** Legacy Effect 3 presets; default exports target Effect 4. */
 export const effect3 = createVersionedConfigurations(3);
+
+/** Opt-in Effect UI rules; not part of the shared Effect 3/4 presets. */
+export const effectUiStrictRules = rulesFromNames(effectUiStrictRuleNames, 4);
+export const effectUiStrict = presetFor(effectUiStrictRules);
 
 export default definePlugin({
   meta: {

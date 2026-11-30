@@ -2245,5 +2245,14 @@
       "src/index.ts: noUnscopedBackgroundFiber; transitive helpers: noUnscopedBackgroundFiber, getImportSource, isEffectEcosystemImport, isEffectMemberCallNamed, isEffectMemberCall, isIdentifier, containsEffectMemberCallNamed, firstArgument",
       "Q21: 4 legacy/8 v4 parsed warnings; foreign policy emits zero in each consumer. Preserve direct forkDaemon and supervised marker policy. V4 forkDetach direct, options, curried and terminal method/function pipes warn even with returned/joined handles or an inner scope. Empty/undefined/inline-options factories stay clean; stored factories/named options are not inferred. Runtime proves detached work survives caller completion, scoped inner work and legacy Supervisor.none marker do not impose teardown, explicit interrupt releases once, and forkScoped/forkIn/child owners interrupt and finalize on scope/parent completion. Checked negatives cover removed forkDaemon/supervised; intentional detached lifetime remains a strict policy warning rather than a proven leak."
     ]
+  },
+  "no-effect-ui-io-in-pure-callbacks": {
+    "sensitive": true,
+    "applicability": { "3": false, "4": true },
+    "qualification": { "3": "not-applicable", "4": "qualified" },
+    "evidence": [
+      "src/index.ts: noEffectUiIoInPureCallbacks; opt-in Effect 4 preset and explicit legacy no-op.",
+      "tests/effect-ui.test.ts; examples/effect-ui-consumer (Effect-TS/ui snapshot 85b64f6 and Effect 4.1.6); packed Effect 4 lint declares five direct sites and clean supported controls."
+    ]
   }
 }

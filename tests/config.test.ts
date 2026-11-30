@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { legacyOnlyRules, versionSensitiveRules } from "../src/effect-version";
+import { currentOnlyRules, legacyOnlyRules, versionSensitiveRules } from "../src/effect-version";
 import type { EffectRuleEntry } from "../src/index";
 import plugin, {
   allRules,
@@ -318,7 +318,8 @@ describe("linteffect config exports", () => {
       expect(legacy[name].rules).toEqual(legacy[`${name}Rules`]);
       expect(legacy[name].jsPlugins).toBe(effect3.jsPlugins);
     }
-    expect(Object.keys(effect3.allRules).sort()).toEqual(Object.keys(plugin.rules).map((id) => `linteffect/${id}`).sort());
+    expect(Object.keys(effect3.allRules).sort()).toEqual(Object.keys(plugin.rules)
+      .filter(id => !(currentOnlyRules as readonly string[]).includes(id)).map(id => `linteffect/${id}`).sort());
     expect(effect3.ddd.rules).toEqual({ ...effect3.domainModelingRules, ...effect3.errorModelingRules });
   });
   it("allRules excludes v4-inapplicable rules without removing registration", () => {

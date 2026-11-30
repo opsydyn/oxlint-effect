@@ -43,6 +43,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
 - [Type-aware opt-in](#configure-type-aware-linting)
+- [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
 - [Editor setup and missing diagnostics](#editor-setup-and-missing-diagnostics)
 - [Rule catalogue](#rule-groups)
@@ -297,6 +298,48 @@ The macOS arm64 trial matched Effect 3 and 4 lint diagnostics, but the two
 backends did not report identical compiler diagnostics with `--type-check`.
 Linux and editor integration have not been verified by this project.
 See the [optional packed-consumer check](examples/type-aware-consumer/README.md#optional-tsrs-verification).
+
+### Effect UI Strict Opt-In
+
+The next minor release adds the Effect 4-only `effectUiStrict` preset for
+[`@effect/ui`](https://github.com/Effect-TS/ui). It is not available in 2.3.0.
+It does not change `recommended`, `typeAware`, or the shared group presets.
+Current `allRules` also includes it; `effect3.allRules` does not.
+
+```ts
+import { defineConfig } from "oxlint";
+import { effectUiStrict } from "@opsydyn/oxlint-effect";
+
+export default defineConfig({
+  jsPlugins: [...effectUiStrict.jsPlugins],
+  rules: effectUiStrict.rules,
+});
+```
+
+When composing with an existing config, spread `effectUiStrictRules` into
+`rules` and register `linteffect` only once. No Effect UI dependency or
+type-aware backend is required by the plugin.
+
+| Rule | Catches | Why |
+| --- | --- | --- |
+| `linteffect/no-effect-ui-io-in-pure-callbacks` | Direct global fetch, timers, listeners, network constructors, and document/storage member access in verified Effect UI projections. | Keep state transitions and rendering replayable; move host work into an owned Command, Subscription, Mount, Query, or Layer. |
+
+The rule resolves real value imports of `Component` and `Html`, including
+aliases and namespace imports from `@effect/ui` and `@effect/ui/html`. It
+checks direct or const-bound definitions, inline `make` projections
+(`init`, `update`, `view`, `subscriptions`, `head`), split `update`,
+`view`, and `fragment` functions, and inline HTML `.on` message mappers
+rooted at the view's builder argument. Command issuance, descriptor
+construction, Query result reads, event options and standalone host bootstrap
+remain valid.
+
+This is a syntax-local check, not a proof of purity. Imported helpers, unknown
+callbacks, aliased globals, spread options, and independent runtime execution
+are outside this rule. There is no autofix. See the
+[pinned examples](examples/effect-ui-consumer/README.md) and
+[Effect UI roadmap](roadmap/16-effect-ui-strict/README.md). This addition
+revises the single measured runtime cap to 32 kB; see
+[ADR 0005](docs/adr/0005-effect-ui-strict-boundaries.md).
 
 ### Configure One Rule Group
 

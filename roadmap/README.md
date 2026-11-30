@@ -1,6 +1,6 @@
 # Beyond Parity Roadmap
 
-Last updated: 2026-11-16
+Last updated: 2026-11-30
 
 ## Current Status
 
@@ -34,6 +34,10 @@ The third slice adds [service-provision review guidance](../skills/oxlint-effect
 and both-major contracts for intentional pinning, overrides, and scope closure.
 No service-provision detector was added. General test adequacy remains review
 work unless a narrow deterministic failure can be established.
+
+[16 Effect UI Strict](16-effect-ui-strict/README.md) adds the Effect 4 opt-in
+pure callback rule. Runtime escape and eager boundary inputs remain separate
+work; the existing recommended presets are unchanged.
 
 This roadmap starts after Biome rule parity. The existing top-level `ROADMAP.md`
 remains the parity record. This directory tracks new linting rules inspired by

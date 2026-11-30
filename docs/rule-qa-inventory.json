@@ -145,5 +145,6 @@
   "require-service-accessors": "roadmap/06-service-and-layer-architecture/README.md",
   "require-service-dependencies": "roadmap/06-service-and-layer-architecture/README.md",
   "require-span-on-public-service-method": "roadmap/08-testing-observability-and-qa/README.md",
-  "warn-effect-sync-wrapper": "legacy/parity"
+  "warn-effect-sync-wrapper": "legacy/parity",
+  "no-effect-ui-io-in-pure-callbacks": "roadmap/16-effect-ui-strict/README.md"
 }

@@ -3586,5 +3586,20 @@
       }
     },
     "runtime": "src/skill-assets/cause-narrowing.contracts.ts"
+  },
+  {
+    "rule": "no-effect-ui-io-in-pure-callbacks",
+    "version": 4,
+    "classification": "adapted",
+    "variants": [
+      "real imported component factories and resolved stable definitions",
+      "direct host I/O in init, update, view, subscription selector and HTML event mapper",
+      "clean query projection, command issuance, mount and subscription descriptors, layer acquisition and host bootstrap"
+    ],
+    "bad": ["src/effect-ui/pure-callbacks.bad.ts"],
+    "good": ["src/effect-ui/pure-callbacks.good.ts"],
+    "expectedByFile": {
+      "src/effect-ui/pure-callbacks.bad.ts": { "linteffect/no-effect-ui-io-in-pure-callbacks": 5 }
+    }
   }
 ]
