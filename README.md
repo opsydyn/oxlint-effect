@@ -302,7 +302,7 @@ See the [optional packed-consumer check](examples/type-aware-consumer/README.md#
 ### Effect UI Strict Opt-In
 
 The next minor release adds the Effect 4-only `effectUiStrict` preset for
-[`@effect/ui`](https://github.com/Effect-TS/ui). It is not available in 2.3.0.
+[`@effect/ui`](https://github.com/Effect-TS/ui). It is not available in 2.4.0.
 It does not change `recommended`, `typeAware`, or the shared group presets.
 Current `allRules` also includes these rules; `effect3.allRules` does not.
 
@@ -318,7 +318,8 @@ export default defineConfig({
 
 When composing with an existing config, spread `effectUiStrictRules` into
 `rules` and register `linteffect` only once. No Effect UI dependency or
-type-aware backend is required by the plugin.
+type-aware backend is required by the plugin. The rules are scoped by
+Effect UI imports in each file, not by project dependencies or filenames.
 
 | Rule | Catches | Why |
 | --- | --- | --- |
@@ -962,9 +963,26 @@ not currently expose it; it is not part of the v1 export surface.
 | `linteffect/no-raw-time-domain-field` | Time-looking fields typed as `number` or `Date`. | Models durations and clock boundaries explicitly. |
 | `linteffect/no-overloaded-options-object` | `opts`, `options`, or `config` typed as `any` or `object`. | Uses Schema decoding or named config models instead of loose bags. |
 | `linteffect/no-domain-logic-in-conditional` | Multi-clause business rules embedded in boolean expressions. | Extracts named predicates or validation Effects that can be tested. |
-| `linteffect/no-implicit-state-machine-object` | Multiple boolean lifecycle flags on one object. | Models impossible states away with tagged unions. |
+| `linteffect/no-implicit-state-machine-object` | Multiple lifecycle flags combined in a condition. Opt in to checking configured boolean pairs in `Schema.Struct` declarations. | Models impossible states away with tagged unions. |
 | `linteffect/no-adhoc-domain-error` | `Effect.fail("...")` and `throw new Error("...")` in domain code. | Uses structured tagged errors for recovery and observability. |
 | `linteffect/no-domain-meaning-by-folder-only` | Admin/public/internal meaning encoded only in names around raw IDs. | Represents context in types, commands, policies, or services. |
+
+Configure pairs when the domain says those flags describe the same lifecycle.
+
+```ts
+rules: {
+  "linteffect/no-implicit-state-machine-object": [
+    "error",
+    { schemaFlagPairs: [["open", "asking"]] },
+  ],
+}
+```
+
+This reports an inline Effect `Schema.Struct` containing both named fields as
+direct `Schema.Boolean` members. The rule resolves the Effect Schema import,
+including import aliases. Spreads, computed keys, and wrapped or referenced
+schemas are outside the check. The existing conditional check also runs when
+the option is omitted.
 
 ### Error Modeling
 
