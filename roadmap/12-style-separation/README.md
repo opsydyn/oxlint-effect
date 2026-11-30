@@ -1,5 +1,9 @@
 # 12 Style Separation
 
+| Status | Standalone Opt-In | Scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-positional-boolean-literal` | Flags bare positional booleans in calls and constructors, without requiring Effect imports or changing the group preset. |
+
 Style separation rules are strict readability heuristics. They enforce the
 style-guide principle that each function should have one obvious style:
 workflow, behavior decoration, pure transformation, or dependency graph

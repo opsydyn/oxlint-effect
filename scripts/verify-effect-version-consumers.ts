@@ -84,6 +84,7 @@ try {
     if (installedPlugin.version !== rootPackage.version || installedPlugin.name !== rootPackage.name) throw new Error("Consumer did not install the packed plugin version");
     const packedSkill = join(root, "node_modules/@opsydyn/oxlint-effect/skills/oxlint-effect/assets", ...(major === 4 ? ["effect4"] : []));
     await cp(packedSkill, join(root, "src/skill-assets"), { recursive: true, filter: path => major === 4 || basename(path) !== "effect4" });
+    await cp(join(repoRoot, "examples/shared/boolean-blindness"), join(root, "src/boolean-blindness"), { recursive: true });
     assertCommandSuccess(run("bun", ["run", "typecheck"], root), `Effect ${major} typecheck`);
     // UI has its own locked typecheck against Effect 4.1; only lint these sources here.
     if (major === 4) await cp(join(repoRoot, "examples/effect-ui-consumer/src"), join(root, "src/effect-ui"), { recursive: true });

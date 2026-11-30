@@ -27,6 +27,17 @@ function runOxlint(fileName: string, configFileName = "oxlint.config.ts") {
 }
 
 describe("linteffect oxlint integration", () => {
+  it("reports bare boolean arguments without requiring an Effect import", () => {
+    const config = "oxlint.boolean-blindness.config.ts";
+    const directory = "../../../examples/shared/boolean-blindness";
+    const bad = runOxlint(`${directory}/positional.bad.ts`, config);
+    expect(bad.status).toBe(1);
+    expect(bad.output.match(/linteffect\(no-positional-boolean-literal\)/g)).toHaveLength(4);
+    const good = runOxlint(`${directory}/positional.good.ts`, config);
+    expect(good.status).toBe(0);
+    expect(good.output).not.toContain("linteffect(no-positional-boolean-literal)");
+  });
+
   it("checks configured lifecycle flag pairs in Effect schemas", () => {
     const result = runOxlint("schema-state-flags.ts", "oxlint.schema-state-flags.config.ts");
     expect(result.status).toBe(1);

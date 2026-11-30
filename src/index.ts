@@ -6084,6 +6084,19 @@ const noRawDomainIdAlias = createVersionedEffectCallbackRule(
   ["TSTypeAliasDeclaration"],
 );
 
+const noPositionalBooleanLiteral = defineRule({
+  create(context) {
+    const check = (node: ESTree.CallExpression | ESTree.NewExpression) => {
+      for (const arg of node.arguments) {
+        if (arg.type === "Literal" && typeof arg.value === "boolean") {
+          report(context, arg, "Avoid positional boolean literals. Use a named option or value, or separate operations for distinct behaviors.");
+        }
+      }
+    };
+    return { CallExpression: check, NewExpression: check };
+  },
+});
+
 const noBooleanDomainFlag = defineRule({
   create(context: OxlintContext) {
     let hasEffectEcosystemImport = false;
@@ -7956,6 +7969,7 @@ const rules = {
   "no-string-sentinel-const": noStringSentinelConst,
   "no-raw-domain-id-alias": noRawDomainIdAlias,
   "no-boolean-domain-flag": noBooleanDomainFlag,
+  "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
   "no-raw-domain-primitive-params": noRawDomainPrimitiveParams,
   "no-raw-time-domain-field": noRawTimeDomainField,
@@ -8065,6 +8079,7 @@ const strictEffectCompositionRuleNames = [
 ] as const satisfies readonly RuleName[];
 
 type StrictRuleName = StrictTestingObservabilityAndQaRuleName |
+  "no-positional-boolean-literal" |
   typeof effectUiStrictRuleNames[number] |
   typeof strictConcurrencySafetyRuleNames[number] |
   typeof strictErrorModelingRuleNames[number] |
@@ -8312,6 +8327,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
 
   const allRules = rulesFromNames(Object.keys(rules) as RuleName[], version);
   const recommendedExcludedRuleNames = [
+    "no-positional-boolean-literal",
     ...effectUiStrictRuleNames,
     ...strictTestingObservabilityAndQaRuleNames,
     ...strictConcurrencySafetyRuleNames,

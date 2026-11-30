@@ -1,5 +1,16 @@
 [
   {
+    "rule": "no-positional-boolean-literal",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": ["Bare true and false in calls, optional calls, and constructors without any Effect import; named arguments and predicates stay clean"],
+    "bad": ["src/boolean-blindness/positional.bad.ts"],
+    "good": ["src/boolean-blindness/positional.good.ts"],
+    "expectedByFile": {
+      "src/boolean-blindness/positional.bad.ts": { "linteffect/no-positional-boolean-literal": 4 }
+    }
+  },
+  {
     "rule": "no-effect-fail-error-message",
     "version": 3,
     "classification": "unchanged",

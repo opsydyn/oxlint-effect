@@ -290,6 +290,17 @@ const exportedPresets = {
 } as const;
 
 describe("linteffect config exports", () => {
+  it("keeps positional boolean checks standalone in both majors", () => {
+    const id = "linteffect/no-positional-boolean-literal";
+    for (const rules of [allRules, effect3.allRules]) {
+      expect(rules).toHaveProperty(id, "error");
+    }
+    for (const config of [recommended, typeAware, ddd, styleSeparation,
+      effect3.recommended, effect3.typeAware, effect3.ddd, effect3.styleSeparation]) {
+      expect(config.rules).not.toHaveProperty(id);
+    }
+  });
+
   it("keeps inference-only style restrictions opt in for both supported majors", () => {
     for (const config of [recommended, effect3.recommended]) {
       for (const name of ["no-effect-fn-generator", "no-manual-effect-channels", "no-effect-type-alias"]) {

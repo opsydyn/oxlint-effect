@@ -299,6 +299,20 @@ backends did not report identical compiler diagnostics with `--type-check`.
 Linux and editor integration have not been verified by this project.
 See the [optional packed-consumer check](examples/type-aware-consumer/README.md#optional-tsrs-verification).
 
+### Boolean Blindness Opt-In
+
+| Rule | Catches | Prefer |
+| --- | --- | --- |
+| `linteffect/no-positional-boolean-literal` | Bare `true` or `false` passed directly to a function, optional call, or constructor. | A named option such as `submit(order, { notify: true })`, a named value, or separate operations for distinct behaviors. |
+
+Enable it with `"linteffect/no-positional-boolean-literal": "warn"` in
+your Oxlint `rules` after registering the plugin. It works in JavaScript and
+TypeScript without an Effect import. It is included in both majors'
+`allRules`, but not in `recommended`, `typeAware`, or `ddd`. It does not resolve
+variables, assertions, spread arguments, or other expressions. There is no
+autofix. See the [annotated example](examples/shared/boolean-blindness/positional.bad.ts)
+and [clean alternatives](examples/shared/boolean-blindness/positional.good.ts).
+
 ### Effect UI Strict Opt-In
 
 The next minor release adds the Effect 4-only `effectUiStrict` preset for

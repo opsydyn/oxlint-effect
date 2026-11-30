@@ -1,4 +1,12 @@
 {
+  "no-positional-boolean-literal": {
+    "sensitive": false,
+    "applicability": { "3": true, "4": true },
+    "qualification": { "3": "qualified", "4": "qualified" },
+    "evidence": [
+      "Real Oxlint and both packed consumers: four bare boolean arguments flagged without an Effect import. Named options, named values, and predicates stay clean. Standalone opt-in, no version-dependent behavior."
+    ]
+  },
   "no-react-state": {
     "sensitive": true,
     "applicability": {

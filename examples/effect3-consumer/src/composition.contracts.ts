@@ -47,6 +47,7 @@ const expectedDdd = [
   "no-log-only-error-handling"
 ].map(id => `linteffect/${id}`).sort();
 const excluded = [
+  "no-positional-boolean-literal",
   "no-error-cause-loss",
   "no-effect-fn-generator",
   "no-manual-effect-channels",
