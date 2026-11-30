@@ -323,19 +323,29 @@ type-aware backend is required by the plugin.
 | Rule | Catches | Why |
 | --- | --- | --- |
 | `linteffect/no-effect-ui-io-in-pure-callbacks` | Direct global fetch, timers, listeners, network constructors, and document/storage member access in verified Effect UI projections. | Keep state transitions and rendering replayable; move host work into an owned Command, Subscription, Mount, Query, or Layer. |
+| `linteffect/no-effect-ui-runtime-escape` | Direct Effect runners, invoked context-bound runners, and supported runner pipeline steps in those projections. | Keep the UI runtime in charge of starting work; issue a Command with `$.run(...)` instead of starting a separate Effect runtime. |
 
-The rule resolves real value imports of `Component` and `Html`, including
-aliases and namespace imports from `@effect/ui` and `@effect/ui/html`. It
-checks direct or const-bound definitions, inline `make` projections
+Both rules resolve real value imports of `Component` and `Html`, including
+aliases and namespace imports from `@effect/ui` and `@effect/ui/html`. They
+check direct or const-bound definitions, inline `make` projections
 (`init`, `update`, `view`, `subscriptions`, `head`), split `update`,
 `view`, and `fragment` functions, and inline HTML `.on` message mappers
 rooted at the view's builder argument. Command issuance, descriptor
 construction, Query result reads, event options and standalone host bootstrap
 remain valid.
 
-This is a syntax-local check, not a proof of purity. Imported helpers, unknown
-callbacks, aliased globals, spread options, and independent runtime execution
-are outside this rule. There is no autofix. See the
+The runtime rule resolves value imports from `effect` and `effect/Effect`.
+It checks `runSync`, `runSyncExit`, `runPromise`, `runPromiseExit`, `runFork`,
+and `runCallback`, including their `*With(context)` forms only when applied.
+For example, `Effect.runPromise(task)` and `pipe(task, Effect.runFork)`
+violate the rule inside an update. `Effect.runPromiseWith(context)` on its
+own just builds a runner. Method pipelines are checked only on direct
+`Effect.succeed`, `fail`, `sync`, `gen`, `promise`, `tryPromise`, or
+`suspend` calls.
+
+These are syntax-local checks, not a proof of purity. Imported helpers,
+unknown callbacks, aliased globals, spread options, stored runner aliases,
+and arbitrary runtime objects are outside their scope. There is no autofix. See the
 [pinned examples](examples/effect-ui-consumer/README.md) and
 [Effect UI roadmap](roadmap/16-effect-ui-strict/README.md). This addition
 revises the single measured runtime cap to 32 kB; see

@@ -49,6 +49,7 @@ const expectedDdd = [
 const excluded = [
   "no-error-cause-loss",
   "no-effect-ui-io-in-pure-callbacks",
+  "no-effect-ui-runtime-escape",
   "no-effect-fn-generator",
   "no-manual-effect-channels",
   "no-effect-type-alias",
@@ -88,10 +89,14 @@ export const presetConfigs = Object.entries(policy.presets).map(([name, preset])
 export const allConfig = defineConfig({ jsPlugins: [...policy.jsPlugins], rules: policy.allRules });
 export const recommendedOnly = defineConfig({ jsPlugins: [...policy.jsPlugins], rules: policy.recommendedRules });
 const uiRule = "linteffect/no-effect-ui-io-in-pure-callbacks";
+const uiRuntimeRule = "linteffect/no-effect-ui-runtime-escape";
 export const strictUi = defineConfig({ jsPlugins: [...current.effectUiStrict.jsPlugins], rules: current.effectUiStrictRules });
-if (!same(strictUi.rules, { [uiRule]: ["error", { effectVersion: 4 }] }) ||
+if (!same(strictUi.rules, {
+      [uiRule]: ["error", { effectVersion: 4 }],
+      [uiRuntimeRule]: ["error", { effectVersion: 4 }]
+    }) ||
     !same(strictUi.rules, current.effectUiStrict.rules) ||
-    Object.hasOwn(current.effect3.allRules, uiRule)) throw new Error("Effect UI strict selection changed");
+    [uiRule, uiRuntimeRule].some(id => Object.hasOwn(current.effect3.allRules, id))) throw new Error("Effect UI strict selection changed");
 if (expectedDdd.length !== 22 || !same(keys(policy.dddRules), expectedDdd) || !same(keys(policy.dddRules), keys({ ...policy.domainModelingRules, ...policy.errorModelingRules }))) throw new Error("DDD must be the exact 22-member union");
 for (const [id, entry] of Object.entries(policy.allRules)) {
   if (Array.isArray(entry) && entry[1].effectVersion !== 4) throw new Error(`Wrong major in ${id}`);

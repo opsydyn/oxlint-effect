@@ -1,9 +1,14 @@
 # Effect UI Strict Consumer
 
 This fixture pins [Effect UI 85b64f6](https://github.com/Effect-TS/ui/tree/85b64f6fd521ad0254246dc75e8c0c28d61ae455)
-with Effect 4.1.6. It is not a running app. Both files are valid TypeScript:
-[bad](src/pure-callbacks.bad.ts) has five intentional lint errors and
-[good](src/pure-callbacks.good.ts) has zero under `effectUiStrict`.
+with Effect 4.1.6. It is not a running app. All fixtures typecheck under
+their locked dependencies:
+
+| Fixture | Expected under `effectUiStrict` |
+| --- | --- |
+| [Direct host I/O](src/pure-callbacks.bad.ts) | Five `no-effect-ui-io-in-pure-callbacks` errors |
+| [Direct Effect runners](src/runtime-escape.bad.ts) | Five `no-effect-ui-runtime-escape` errors |
+| [Managed boundaries and host startup](src/pure-callbacks.good.ts) | Zero errors |
 
 From the repository root, after installing root dependencies:
 

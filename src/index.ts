@@ -5551,7 +5551,27 @@ const uiIoCalls = new Set(["fetch", "setTimeout", "setInterval", "requestAnimati
 const uiIoResources = new Set(["document", "localStorage", "sessionStorage"]);
 const uiIoConstructors = new Set(["WebSocket", "XMLHttpRequest", "EventSource"]);
 
-const noEffectUiIoInPureCallbacks = defineRule({
+const uiRunner = /^run(?:Sync(?:Exit)?|Promise(?:Exit)?|Fork|Callback)$/;
+
+function uiExecutedRunner(node: Node, context: OxlintContext): Node | undefined {
+  const runner = (value: unknown) => {
+    if (!isObjectValue(value) || value.type !== "CallExpression") return uiRunner.test(concurrencyApi(value, context) ?? "");
+    const name = concurrencyApi(value.callee, context);
+    return name?.endsWith("With") && uiRunner.test(name.slice(0, -4));
+  };
+  const callee = node.callee as Node;
+  if (runner(callee)) return node;
+  const args = node.arguments as Node[];
+  if (isIdentifier(callee) && concurrencyApi(callee, context) === "pipe") return args.slice(1).find(runner);
+  if (callee.type !== "MemberExpression" || callee.computed || !isIdentifier(callee.property, "pipe")) return undefined;
+  const receiver = callee.object as Node;
+  if (concurrencyApi(receiver, context) === "package") return args.slice(1).find(runner);
+  if (receiver.type === "CallExpression" &&
+    /^(?:sync|succeed|gen|fail|promise|tryPromise|suspend)$/.test(concurrencyApi(receiver.callee, context) ?? "")) return args.find(runner);
+  return undefined;
+}
+
+const effectUiPureCallbackRule = (runtime: boolean) => defineRule({
   create(context: OxlintContext) {
     if (effectVersionFor(context.options) === 3) return {};
     if (!context.sourceCode.ast.body.some(statement => statement.type === "ImportDeclaration" &&
@@ -5570,9 +5590,12 @@ const noEffectUiIoInPureCallbacks = defineRule({
     const isGlobal = (node: unknown) => isIdentifier(node) && !uiBinding(node, context)?.defs.length;
     const globalObject = (node: unknown) => isIdentifier(node) &&
       (node.name === "window" || node.name === "globalThis") && isGlobal(node);
-    const check = (node: Node, name: string | undefined) => {
+    const roleFor = (node: Node) => {
       const owner = enclosing(node);
-      const role = owner && pure.get(owner);
+      return owner && pure.get(owner);
+    };
+    const check = (node: Node, name: string | undefined) => {
+      const role = roleFor(node);
       if (role && name) report(context, node,
         `Rule: keep Effect UI ${role} callbacks pure. Why: ${name} performs unmanaged host work. Fix: describe the work in an owned Command, Subscription, Mount, Query or Layer.`);
     };
@@ -5609,22 +5632,33 @@ const noEffectUiIoInPureCallbacks = defineRule({
             }
           }
         }
-        checkCall(node, uiIoCalls);
-      },
-      NewExpression(node: any) {
-        checkCall(node, uiIoConstructors);
-      },
-      MemberExpression(node: any) {
-        if (isIdentifier(node.object) && uiIoResources.has(node.object.name) && isGlobal(node.object)) {
-          check(node, node.object.name);
-        } else {
-          const key = uiKey(node.property, node.computed);
-          if (key && uiIoResources.has(key) && globalObject(node.object)) check(node, key);
+        if (!runtime) checkCall(node, uiIoCalls);
+        else {
+          const role = roleFor(node);
+          const escape = role && uiExecutedRunner(node, context);
+          if (escape) report(context, escape,
+            `Rule: keep Effect runtime calls out of Effect UI ${role} callbacks. Why: a direct runner bypasses UI ownership. Fix: describe UI work with $.run(Command) or an owned Subscription, Mount, Query or Layer.`);
         }
       },
+      ...(!runtime && {
+        NewExpression(node: any) {
+          checkCall(node, uiIoConstructors);
+        },
+        MemberExpression(node: any) {
+          if (isIdentifier(node.object) && uiIoResources.has(node.object.name) && isGlobal(node.object)) {
+            check(node, node.object.name);
+          } else {
+            const key = uiKey(node.property, node.computed);
+            if (key && uiIoResources.has(key) && globalObject(node.object)) check(node, key);
+          }
+        },
+      }),
     };
   },
 });
+
+const noEffectUiIoInPureCallbacks = effectUiPureCallbackRule(false);
+const noEffectUiRuntimeEscape = effectUiPureCallbackRule(true);
 
 const noAtomRegistryEffectSync = createVersionedEffectCallbackRule(
   findAtomOperationInsideEffectSync,
@@ -7743,6 +7777,7 @@ const rules = {
   "no-wrapgraphql-catchall": noWrapgraphqlCatchall,
   "no-render-side-effects": noRenderSideEffects,
   "no-effect-ui-io-in-pure-callbacks": noEffectUiIoInPureCallbacks,
+  "no-effect-ui-runtime-escape": noEffectUiRuntimeEscape,
   "no-atom-registry-effect-sync": noAtomRegistryEffectSync,
   "no-family-collection-read": noFamilyCollectionRead,
   "no-inline-runtime-provide": noInlineRuntimeProvide,

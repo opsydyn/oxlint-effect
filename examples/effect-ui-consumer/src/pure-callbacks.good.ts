@@ -40,7 +40,9 @@ export const Counter = Def.make({
     .children(String(model.count), h.queries.count._tag),
 });
 
-export const main = () => BrowserHost.mount(Counter, {}, document.getElementById("app")!).pipe(
-  Layer.provide(Save.layer),
-  Layer.provide(CountQuery.layer),
-);
+export const main = () => Effect.runFork(Layer.launch(
+  BrowserHost.mount(Counter, {}, document.getElementById("app")!).pipe(
+    Layer.provide(Save.layer),
+    Layer.provide(CountQuery.layer),
+  ),
+));

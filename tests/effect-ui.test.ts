@@ -7,10 +7,10 @@ import * as presets from "../src/index";
 
 const root = resolve(import.meta.dir, "..");
 const id = "linteffect/no-effect-ui-io-in-pure-callbacks";
-const code = "linteffect(no-effect-ui-io-in-pure-callbacks)";
+const escape = "linteffect/no-effect-ui-runtime-escape";
 const fixtures = join(root, "examples/effect-ui-consumer/src");
 
-function inspect(source: string, legacy = false) {
+function inspect(source: string, legacy = false, rule = id) {
   const dir = mkdtempSync(join(tmpdir(), "oxlint-effect-ui-"));
   try {
     const file = join(dir, "fixture.ts");
@@ -19,13 +19,13 @@ function inspect(source: string, legacy = false) {
     writeFileSync(config, JSON.stringify({
       categories: { correctness: "off" },
       jsPlugins: [{ name: "linteffect", specifier: join(root, "src/index.ts") }],
-      rules: legacy ? { [id]: ["error", { effectVersion: 3 }] } : presets.effectUiStrict.rules,
+      rules: legacy ? { [rule]: ["error", { effectVersion: 3 }] } : presets.effectUiStrict.rules,
     }));
     const result = spawnSync(join(root, "node_modules/.bin/oxlint"), ["--format", "json", "--config", config, file], { cwd: root, encoding: "utf8" });
     const parsed = JSON.parse(result.stdout);
     expect(result.status).toBe(parsed.diagnostics.length ? 1 : 0);
     return parsed.diagnostics.map((item: { code: string; labels: [{ span: { line: number } }] }) => {
-      expect(item.code).toBe(code);
+      expect(item.code).toBe(`linteffect(${rule.slice(11)})`);
       return item.labels[0].span.line;
     }).sort((a: number, b: number) => a - b);
   } finally {
@@ -54,6 +54,7 @@ Def.update(() => {
   // EXPECT:
   window.addEventListener("resize", resize);
 });
+
 Def.fragment(h => {
   // EXPECT:
   document.querySelector("body");
@@ -115,12 +116,65 @@ BrowserHost.mount(App, {}, document.getElementById("app"));
   });
 
   it("keeps the new preset out of both default policies and the legacy all-rules map", () => {
-    expect(presets.effectUiStrict.rules).toEqual({ [id]: ["error", { effectVersion: 4 }] });
+    expect(presets.effectUiStrict.rules).toEqual({
+      [id]: ["error", { effectVersion: 4 }],
+      [escape]: ["error", { effectVersion: 4 }],
+    });
     expect(presets.effectUiStrictRules).toBe(presets.effectUiStrict.rules);
     expect(presets.effectUiStrict.jsPlugins).toBe(presets.jsPlugins);
     for (const config of [presets.recommended, presets.typeAware, presets.effect3.recommended, presets.effect3.typeAware, presets.effect3]) {
       expect("allRules" in config ? config.allRules : config.rules).not.toHaveProperty(id);
+      expect("allRules" in config ? config.allRules : config.rules).not.toHaveProperty(escape);
     }
     expect(presets.allRules).toHaveProperty(id);
+    expect(presets.allRules).toHaveProperty(escape);
+  });
+});
+
+describe("Effect UI runtime ownership", () => {
+  it("reports direct, contextual and piped runner invocations in the typed fixture", () => {
+    const bad = readFileSync(join(fixtures, "runtime-escape.bad.ts"), "utf8");
+    expect(lintedLines(bad)).toHaveLength(5);
+    expect(inspect(bad, false, escape)).toEqual(lintedLines(bad));
+    expect(inspect(bad, true, escape)).toEqual([]);
+    expect(inspect(readFileSync(join(fixtures, "pure-callbacks.good.ts"), "utf8"), false, escape)).toEqual([]);
+  });
+
+  it("follows actual Effect bindings and only treats executed runner forms as escapes", () => {
+    const source = `
+import * as Fx from "effect";
+import { pipe as apply } from "effect";
+import { runSyncExit as runExit, runPromiseWith as withEnv } from "effect/Effect";
+import * as Ops from "effect/Effect";
+import * as Other from "./runtime";
+import { Html } from "@effect/ui/html";
+const Def = Html.component({});
+Def.update($ => {
+  const factory = withEnv(env);
+  unknown.pipe(Fx.Effect.runPromise);
+  opaque(() => Ops.runCallback(task));
+  const reference = Ops.runFork;
+  Other.runPromise(task);
+  // EXPECT:
+  Fx.Effect.runCallback(task);
+  // EXPECT:
+  runExit(task);
+  // EXPECT:
+  apply(task, withEnv(env));
+  // EXPECT:
+  Fx.pipe(task, Fx.Effect.runFork);
+  return $.run(Command.make({}));
+});
+function shadows(Fx, Ops, runExit, withEnv, apply) {
+  Def.view(h => {
+    Fx.Effect.runCallback(task);
+    Ops.runFork(task);
+    runExit(task);
+    withEnv(env)(task);
+    apply(task, Effect.runPromise);
+    return h.div();
+  });
+}`;
+    expect(inspect(source, false, escape)).toEqual(lintedLines(source));
   });
 });

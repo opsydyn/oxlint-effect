@@ -3601,5 +3601,20 @@
     "expectedByFile": {
       "src/effect-ui/pure-callbacks.bad.ts": { "linteffect/no-effect-ui-io-in-pure-callbacks": 5 }
     }
+  },
+  {
+    "rule": "no-effect-ui-runtime-escape",
+    "version": 4,
+    "classification": "adapted",
+    "variants": [
+      "direct runners and an aliased Effect subpath runner",
+      "applied context-bound runner and supported function and method pipelines",
+      "clean command issuance, managed descriptors and standalone Layer.launch host runner"
+    ],
+    "bad": ["src/effect-ui/runtime-escape.bad.ts"],
+    "good": ["src/effect-ui/pure-callbacks.good.ts"],
+    "expectedByFile": {
+      "src/effect-ui/runtime-escape.bad.ts": { "linteffect/no-effect-ui-runtime-escape": 5 }
+    }
   }
 ]

@@ -43,6 +43,14 @@ changing unrelated rules to reclaim space. No runtime dependency is added.
 - Cross-file purity and generic runtime ownership are not proved by a
   syntax-local rule. Keep them separate until supported evidence exists.
 
-Recheck this boundary and measure size before adding runtime-escape or
-eager-argument rules. Rolling back the feature removes the standalone
-preset, its one rule, and the corresponding measured budget revision.
+The runtime-escape follow-up reuses that callback ownership check. It
+recognises executed runners from real Effect imports, including direct
+applications of context-bound runners and statically known pipeline steps.
+Creating a runner is not itself execution. Keep Command issuance, owned
+descriptors and standalone host startup clean. Do not infer ownership
+through runtime objects, stored runners or helpers. The existing 32,000-byte
+cap still applies.
+
+Recheck this boundary and measure size before adding the eager-argument rule.
+Rolling back the feature removes the standalone preset, its rules, and the
+corresponding measured budget revision.
