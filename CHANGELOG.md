@@ -1,5 +1,14 @@
 # @opsydyn/oxlint-effect
 
+## 2.6.0
+
+### Minor Changes
+
+- a14d529: Add the standalone opt-in `no-positional-boolean-literal` rule. Flag bare
+  `true` and `false` arguments in calls and constructors without requiring an
+  Effect import. Named options and named values remain valid. Default
+  and group presets are unchanged.
+
 ## 2.5.0
 
 ### Minor Changes
