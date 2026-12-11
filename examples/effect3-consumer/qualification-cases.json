@@ -1,5 +1,68 @@
 [
   {
+    "rule": "no-cross-context-internal-import",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Cross-context value imports and type re-exports of internal modules. The public API and its own internal dependency stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/contexts/orders/domain/submit.good.ts",
+      "src/qualification/dddStrict/contexts/billing/public.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts": {
+        "linteffect/no-cross-context-internal-import": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/contexts/orders/submit.contracts.ts"
+  },
+  {
+    "rule": "no-infrastructure-in-domain",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Domain imports and export-all edges into infrastructure. Injected storage and adapter composition stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/contexts/orders/domain/submit.good.ts",
+      "src/qualification/dddStrict/contexts/orders/handler.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts": {
+        "linteffect/no-infrastructure-in-domain": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/contexts/orders/submit.contracts.ts"
+  },
+  {
+    "rule": "no-transport-model-in-domain",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Type-only imports and inline import types from wire modules. Branded domain inputs and transport-side decoding stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/contexts/orders/domain/submit.good.ts",
+      "src/qualification/dddStrict/contexts/orders/handler.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts": {
+        "linteffect/no-transport-model-in-domain": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/contexts/orders/submit.contracts.ts"
+  },
+  {
     "rule": "no-direct-aggregate-mutation",
     "version": 3,
     "classification": "unchanged",

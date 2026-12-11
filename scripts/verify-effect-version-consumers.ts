@@ -114,7 +114,7 @@ try {
     verifyLint(root, domainConfig, [`${domain}/orders.bad.ts`, `${domain}/bindings.good.ts`,
       `${domain}/vocabulary.good.ts`, "src/skill-assets/domain-decisions.good.ts"], {}, 0);
     const strict = "src/qualification/dddStrict";
-    const pairs = ["integrity", "states", "aggregates"];
+    const pairs = ["integrity", "states", "aggregates", "contexts/orders/domain/submit"];
     const failures = pairs.map(pair => `${strict}/${pair}.bad.ts`);
     await configureDomain(policy.dddRules);
     verifyLint(root, domainConfig, failures, {}, 0);
@@ -129,8 +129,14 @@ try {
       "linteffect/no-direct-aggregate-mutation": 6,
       "linteffect/no-aggregate-state-overlay": 4,
       "linteffect/no-public-aggregate-setter": 2,
+      "linteffect/no-cross-context-internal-import": 2,
+      "linteffect/no-infrastructure-in-domain": 2,
+      "linteffect/no-transport-model-in-domain": 2,
     }, 1);
-    verifyLint(root, domainConfig, [...pairs.map(pair => `${strict}/${pair}.good.ts`), `${strict}/main.ts`], {}, 0);
+    verifyLint(root, domainConfig, [
+      ...pairs.map(pair => `${strict}/${pair}.good.ts`), `${strict}/main.ts`,
+      `${strict}/contexts/billing/public.ts`, `${strict}/contexts/orders/handler.ts`,
+    ], {}, 0);
     const policyConfig = "oxlint.policy.generated.json";
     await writeFile(join(root, policyConfig), JSON.stringify({ categories: { correctness: "off" }, jsPlugins: [...policy.jsPlugins], rules: policy.recommendedRules }));
     verifyLint(root, policyConfig, ["src/policy-contracts.good.ts"], {}, 0);

@@ -1,4 +1,49 @@
 {
+  "no-cross-context-internal-import": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Cross-context value imports and type re-exports of internal modules. The public API and its own internal dependency stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-infrastructure-in-domain": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Domain imports and export-all edges into infrastructure. Injected storage and adapter composition stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-transport-model-in-domain": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Type-only imports and inline import types from wire modules. Branded domain inputs and transport-side decoding stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-direct-aggregate-mutation": {
     "sensitive": false,
     "applicability": {

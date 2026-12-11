@@ -142,7 +142,7 @@ frontend/backend application. Package size and release closure are separate gate
 
 ## dddStrict
 
-The strict preset adds nine integrity, state and aggregate rules to the 22-rule `ddd` set.
+The strict preset adds 12 integrity, state, aggregate and context rules to the 22-rule `ddd` set.
 [Failures](dddStrict/integrity.bad.ts) cover casts, raw schema IDs and
 primitive return annotations. [Repairs](dddStrict/integrity.good.ts) preserve
 brands. The [wire control](dddStrict/main.ts) stays at the application boundary.
@@ -162,6 +162,14 @@ uses an explicit `@aggregate`, a private constructor and a typed transition.
 [Type checks](dddStrict/aggregates.types.ts) reject construction and direct edits.
 [Runtime checks](dddStrict/aggregates.contracts.ts) verify identity, unchanged
 prior state and an `AlreadyApproved` failure on the second approval.
+
+[Orders failures](dddStrict/contexts/orders/domain/submit.bad.ts) cover six
+imports or re-exports from Billing internals, storage and wire models.
+The [domain repair](dddStrict/contexts/orders/domain/submit.good.ts) uses the
+[Billing API](dddStrict/contexts/billing/public.ts). The [handler](dddStrict/contexts/orders/handler.ts)
+decodes the input and supplies storage. See [compiler controls](dddStrict/contexts/orders/submit.types.ts)
+and [runtime checks](dddStrict/contexts/orders/submit.contracts.ts) for valid
+and invalid submissions.
 
 ## ddd
 

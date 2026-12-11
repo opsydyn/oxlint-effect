@@ -61,19 +61,28 @@ cases. Intentional metadata, independent flags and open inputs are controls.
 | [x] | `linteffect/no-aggregate-state-overlay` | Overriding visible aggregate fields or applying a later opaque patch. |
 | [x] | `linteffect/no-public-aggregate-setter` | Public setters forwarding an input directly into aggregate state. |
 
-The 31-rule strict preset uses [explicit ownership](../../README.md#aggregate-integrity):
+The aggregate checks use [explicit ownership](../../README.md#aggregate-integrity):
 mark local declarations with `@aggregate` or configure `aggregateTypes`.
 See [ADR 0009](../../docs/adr/0009-aggregate-integrity.md) and the
 [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/aggregates.bad.ts)
 and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/aggregates.bad.ts)
 cases. Verify clean projections, editable drafts and repeat approval rejection.
-Next: Bounded Contexts. Five groups (15 proposed rules) remain.
 
 ## 4. Bounded Contexts
 
-- [ ] `no-cross-context-internal-import`: consume another context through its public API.
-- [ ] `no-infrastructure-in-domain`: prevent configured adapter dependencies in the model.
-- [ ] `no-transport-model-in-domain`: translate external types before domain use.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-cross-context-internal-import` | Imports and re-exports from the internal tree of a different known context. |
+| [x] | `linteffect/no-infrastructure-in-domain` | Dependencies from a domain model to infrastructure modules. |
+| [x] | `linteffect/no-transport-model-in-domain` | Wire contract dependencies, including type-only imports and inline import types. |
+
+The 34-rule preset supports [configured context roots and layer paths](../../README.md#bounded-contexts).
+See [ADR 0010](../../docs/adr/0010-bounded-contexts.md), the
+[Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/contexts)
+and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/contexts)
+examples. Public imports, same-context access, injected persistence and
+boundary translation are clean controls. Transitive imports remain review-only.
+Next: Pure Decisions. Four groups (12 proposed rules) remain.
 
 ## 5. Pure Decisions
 

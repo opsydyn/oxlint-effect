@@ -1,15 +1,17 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import * as current from "../src/index";
 
 const root = resolve(import.meta.dir, "..");
+const aggregates = ["no-direct-aggregate-mutation", "no-aggregate-state-overlay", "no-public-aggregate-setter"];
+const contexts = ["no-cross-context-internal-import", "no-infrastructure-in-domain", "no-transport-model-in-domain"];
 const additions = [
   "no-domain-brand-assertion", "no-raw-schema-domain-id", "no-primitive-domain-return",
   "no-optional-state-payload", "no-state-boolean-cluster", "require-exhaustive-domain-match",
-  "no-direct-aggregate-mutation", "no-aggregate-state-overlay", "no-public-aggregate-setter",
+  ...aggregates, ...contexts,
 ];
 const rules = Object.fromEntries(additions.map(id => [`linteffect/${id}`, "error"]));
 
@@ -18,6 +20,7 @@ function inspect(source: string, selected: object = rules, filename = "domain.ts
   try {
     const config = join(directory, "oxlint.json");
     const file = join(directory, filename);
+    mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, source);
     writeFileSync(config, JSON.stringify({
       categories: { correctness: "off" },
@@ -51,7 +54,9 @@ describe("strict domain models", () => {
       }
     });
 
-    it.each([["integrity", 9], ["states", 11], ["aggregates", 12]] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
+    it.each([
+      ["integrity", 9], ["states", 11], ["aggregates", 12], ["contexts/orders/domain/submit", 6],
+    ] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
       const read = (file: string) => readFileSync(join(root, `examples/effect${major}-consumer/src/qualification/dddStrict`, file), "utf8");
       const bad = read(`${pair}.bad.ts`);
       const expected = bad.split("\n").flatMap((line, index) => {
@@ -59,12 +64,85 @@ describe("strict domain models", () => {
         return id ? [`${index + 2}:linteffect(${id})`] : [];
       });
       expect(expected).toHaveLength(count);
-      expect(inspect(bad, policy.dddStrictRules)).toEqual(expected.sort());
-      expect(inspect(read(`${pair}.good.ts`), policy.dddStrictRules)).toEqual([]);
+      expect(inspect(bad, policy.dddStrictRules, `${pair}.bad.ts`)).toEqual(expected.sort());
+      expect(inspect(read(`${pair}.good.ts`), policy.dddStrictRules, `${pair}.good.ts`)).toEqual([]);
       expect(inspect(read("main.ts"), policy.dddStrictRules, "main.ts")).toEqual([]);
-      expect(inspect(bad, policy.dddRules)).toEqual([]);
+      expect(inspect(bad, policy.dddRules, `${pair}.bad.ts`)).toEqual([]);
     });
   }
+
+  it("normalizes relative paths and checks module edges, not arbitrary strings or similarly named folders", () => {
+    const source = `import { Effect } from "effect";
+import type { Item } from "../internal/item";
+export * from "../../catalog/public";
+import "../../catalog/internalized/foo";
+export * from "../../catalog/./internal/price";
+import "../infrastructure/../domain/query";
+const store = import("../infrastructure/store");
+import { type Payload } from "../transport/body";
+const load = (path: string) => import(path);
+const text = "../infrastructure/store";
+import "third-party/transport/protocol";
+import "@vendor/contexts/catalog/internal/helpers";
+import "../transporter/client";
+export * as catalog from "../../catalog/internal";`;
+    expect(inspect(source, rules, "contexts/orders/domain/submit.ts")).toEqual([
+      "14:linteffect(no-cross-context-internal-import)", "5:linteffect(no-cross-context-internal-import)",
+      "7:linteffect(no-infrastructure-in-domain)", "8:linteffect(no-transport-model-in-domain)",
+    ]);
+    expect(inspect(source, rules, "app/orders/handler.ts")).toEqual([]);
+    expect(inspect(source, rules, "contexts/orders/domain/main.ts")).toEqual([]);
+    expect(inspect(source.slice(source.indexOf("\n")), rules, "contexts/orders/domain/submit.ts")).toEqual([]);
+  });
+
+  it("protects directory entry points but ignores shared ancestor names and resolved public paths", () => {
+    const source = `import { Effect } from "effect";
+import "./local";
+import "../infrastructure";
+import "../transport";
+import "../../billing/internal/../public";
+import "../../billing/internal";
+import "../internal/public";
+import type { Entity } from "../domain/transport-types";`;
+    expect(inspect(source, rules, "infrastructure/apps/contexts/orders/domain/model.ts")).toEqual([
+      "3:linteffect(no-infrastructure-in-domain)", "4:linteffect(no-transport-model-in-domain)",
+      "6:linteffect(no-cross-context-internal-import)",
+    ]);
+  });
+
+  it("supports configured context roots, adapter and wire modules in pure models", () => {
+    const source = `import "@shop/orders/internal/discounts";
+import "@shop/billing/internal/rates";
+import "@shop/billing";
+import { db } from "@company/sql";
+import type { Request } from "@api/messages/v1";
+export * from "../adapters/store";
+export * from "../infrastructure/store";
+export * from "../transport/body";
+import "@company/sqlite";
+import type { TransportDTO } from "./types";`;
+    const selected = (domainPaths: string[], boundaryPaths: string[] = [], disabled = false) => {
+      const options = {
+        contextRoots: ["modules", "@shop"],
+        infrastructurePaths: ["@company/sql", "modules/*/adapters/**"],
+        transportPaths: ["@api/messages/**"],
+      };
+      return Object.fromEntries(contexts.map((id, index) => {
+        const [key, paths] = Object.entries(options)[index]!;
+        return [`linteffect/${id}`, ["error", { domainPaths, boundaryPaths, [key]: disabled ? [] : paths }]];
+      }));
+    };
+    const file = "modules/orders/model/submit.ts";
+    const include = ["modules/*/model/**"];
+    expect(inspect(source, selected(include), file)).toEqual([
+      "2:linteffect(no-cross-context-internal-import)", "4:linteffect(no-infrastructure-in-domain)",
+      "5:linteffect(no-transport-model-in-domain)", "6:linteffect(no-infrastructure-in-domain)",
+    ]);
+    expect(inspect(source, selected([]), file)).toEqual([]);
+    expect(inspect(source, selected(include, ["**/submit.ts"]), file)).toEqual([]);
+    expect(inspect(source, selected(include, [], true), file)).toEqual([]);
+    expect(inspect(source, selected(include), "modules/orders/adapters/store.ts")).toEqual([]);
+  });
 
   it("uses local aggregate bindings and respects domain and boundary scope", () => {
     const source = `import type { Entity as Account } from "./models";
@@ -82,7 +160,7 @@ function nested() {
   const wallet: Wallet = { balance: 0 };
   wallet.balance++;
 }`;
-    const configured = (domainPaths: string[]) => Object.fromEntries(additions.slice(-3).map(id =>
+    const configured = (domainPaths: string[]) => Object.fromEntries(aggregates.map(id =>
       [`linteffect/${id}`, ["error", { aggregateTypes: ["Account", "Wallet"], domainPaths }]]));
     expect(inspect(source, configured(["*.ts"]))).toEqual([
       "4:linteffect(no-public-aggregate-setter)",

@@ -6,9 +6,10 @@ Last updated: 2026-12-11
 
 [17 DDD Enforcement](17-ddd-enforcement/README.md) is the active track.
 Its first three changes cover domain scoping, Effect binding resolution and
-literal precision. Domain Integrity, Representable States and Aggregate Integrity
-are implemented in the 31-rule `dddStrict` preset. Next: Bounded Contexts. Five three-rule groups
-remain, separate from the completed v1 checklist below.
+literal precision. The 34-rule `dddStrict` preset covers Domain Integrity,
+Representable States, Aggregate Integrity and Bounded Contexts.
+Next: Pure Decisions. Four three-rule groups remain, separate from the
+completed v1 checklist below.
 
 The original actionable rule campaign and all 52 Effect 4 compatibility batches
 are complete. Version 2.1.0 shipped the Effect.fn, explicit service-contract and

@@ -42,7 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
-- [Strict DDD: integrity, state modeling and aggregates](#strict-ddd)
+- [Strict DDD: integrity, states, aggregates and bounded contexts](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -419,7 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus nine [integrity, state and aggregate checks](#strict-ddd). Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus 12 [integrity, state, aggregate and context checks](#strict-ddd). Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1047,9 +1047,9 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** The 31-rule `dddStrict` preset includes all 22
-`ddd` rules and three checks each for domain integrity, [representable states](#representable-states)
-and [aggregate integrity](#aggregate-integrity).
+**Next minor after 2.6.0.** The 34-rule `dddStrict` preset includes all 22
+`ddd` rules and three checks each for domain integrity, [representable states](#representable-states),
+[aggregate integrity](#aggregate-integrity) and [bounded contexts](#bounded-contexts).
 Existing `ddd`, `domainModeling`, `recommended` and
 `typeAware` selections are unchanged. Both majors' `allRules` include the
 additions. To apply the entire preset only to the domain:
@@ -1080,6 +1080,9 @@ to enable `ddd` separately.
 | `linteffect/no-direct-aggregate-mutation` | External writes such as `order.state = next`, `order.lines.push(line)` or `Object.assign(order, patch)`. | Ask the aggregate to perform a transition. |
 | `linteffect/no-aggregate-state-overlay` | Replacing a known aggregate field or applying an opaque patch after a spread or in `Object.assign({}, order, patch)`. | Validate the change and construct the next state explicitly. |
 | `linteffect/no-public-aggregate-setter` | A public instance setter or `setX` member that only copies its parameter into `this`. | Expose an operation such as `approve()` that enforces the invariant. |
+| `linteffect/no-cross-context-internal-import` | Orders reaches into `contexts/billing/internal` through an import or re-export. | Import Billing's public API. Its own modules can still use its internals. |
+| `linteffect/no-infrastructure-in-domain` | Domain code depends on an infrastructure module, including its types. | Define a port in the model and supply the adapter at the application boundary. |
+| `linteffect/no-transport-model-in-domain` | Domain code imports a wire model, including a type-only dependency. | Decode the input at the edge and pass a domain value to the operation. |
 
 ```ts
 import { Schema } from "effect";
@@ -1125,7 +1128,7 @@ bindings or `.make(...)` results, not business names or formatted strings.
 For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
 explicitly enable native `typescript/no-unsafe-type-assertion` and
 `typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
-These nine plugin checks require no type service and do not autofix.
+These 12 plugin checks require no type service and do not autofix.
 See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
 or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
@@ -1235,7 +1238,64 @@ See [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/ag
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/aggregates.good.ts),
 or [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/aggregates.bad.ts)
 and [repairs](examples/effect3-consumer/src/qualification/dddStrict/aggregates.good.ts).
-The measured runtime budget is 35 kB; see [ADR 0009](docs/adr/0009-aggregate-integrity.md).
+
+#### Bounded Contexts
+
+In `contexts/orders/domain/submit.ts`, import `../../billing/public` instead of
+`../../billing/internal/rates`. Have the handler decode the wire ID and pass
+the validated value and a storage operation to `submit`. Changing an import to
+`import type` removes a runtime dependency but still couples the models.
+
+By default these rules require an Effect ecosystem import and inspect relative
+module paths. Boundary exclusions win. The context check compares names under
+`contexts/<name>` and protects the other context's immediate `internal/` tree.
+The two layer checks additionally require a `domain/` importer and flag paths
+entering `infrastructure/` or `transport/`, including directory entry points.
+Use the transport rule for folders dedicated to wire contracts: it checks all
+dependencies on those modules, not whether a symbol happens to end in `DTO`.
+
+For a different layout, configure the rules individually. Here
+`modules/orders/model/` can use `@shop/billing`, but not
+`@shop/billing/internal/rates`. This also checks models without Effect imports:
+
+```ts
+import { defineConfig } from "oxlint";
+import { dddStrict } from "@opsydyn/oxlint-effect";
+
+const domainPaths = ["modules/*/model/**"];
+export default defineConfig({
+  jsPlugins: [...dddStrict.jsPlugins],
+  rules: {
+    ...dddStrict.rules,
+    "linteffect/no-cross-context-internal-import": ["error", {
+      domainPaths, contextRoots: ["modules", "@shop"],
+    }],
+    "linteffect/no-infrastructure-in-domain": ["error", {
+      domainPaths, infrastructurePaths: ["modules/*/adapters/**", "@company/sql"],
+    }],
+    "linteffect/no-transport-model-in-domain": ["error", {
+      domainPaths, transportPaths: ["@api/messages/**"],
+    }],
+  },
+});
+```
+
+Each list replaces its default; `[]` selects nothing. `domainPaths` replaces the
+importer gate, not the target restriction. `contextRoots` contains literal
+directory or package-scope segments, not globs. The following segment names
+the context. The two target path lists use the existing path glob syntax
+against the normalized relative target joined to the importing directory,
+or against the written package or alias specifier.
+
+Checks cover static imports, re-exports, string-literal dynamic imports and
+TypeScript `import("...")` types. They do not resolve tsconfig aliases, follow
+barrels, inspect CommonJS calls or evaluate computed paths.
+
+Compare the [Effect 4 failure](examples/effect4-consumer/src/qualification/dddStrict/contexts/orders/domain/submit.bad.ts),
+[repair](examples/effect4-consumer/src/qualification/dddStrict/contexts/orders/domain/submit.good.ts)
+and [handler](examples/effect4-consumer/src/qualification/dddStrict/contexts/orders/handler.ts)
+with the [Effect 3 examples](examples/effect3-consumer/src/qualification/dddStrict/contexts).
+See [ADR 0010](docs/adr/0010-bounded-contexts.md) for decisions and the 36 kB runtime budget.
 
 ### Error Modeling
 

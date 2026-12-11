@@ -21,7 +21,8 @@ raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 
 After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
 `ddd` preset plus three checks each for integrity,
-[states](domain-decisions.md#strict-state-modeling) and [aggregates](#aggregate-integrity).
+[states](domain-decisions.md#strict-state-modeling), [aggregates](#aggregate-integrity)
+and [bounded contexts](#bounded-contexts).
 Confirm the installed version and
 the selected domain paths before changing code. Keep deliberate wire
 conversion at an explicit boundary, outside the domain override.
@@ -46,6 +47,19 @@ Do not infer ownership from an identifier alone or mark an editable draft.
 - `no-public-aggregate-setter`: replace an unrestricted setter with a named
   transition. Test acceptance and rejection, including repeated commands.
   Do not invent a business rule when the intended invariant is unclear.
+
+## Bounded Contexts
+
+Check the importer, normalized target and configured paths. A word like
+`DTO` or `Store` alone is not evidence. Preserve contracts across the boundary.
+
+- `no-cross-context-internal-import`: use the owning context's published API.
+  Do not re-export a private module just to remove the warning.
+- `no-infrastructure-in-domain`: define the capability the model needs and
+  supply the adapter from the handler or layer. Preserve errors and lifetime.
+- `no-transport-model-in-domain`: decode the external shape before passing
+  values into the model. Test valid and invalid input. An `import type`
+  dependency still couples the contracts.
 
 ## Repair Decisions
 

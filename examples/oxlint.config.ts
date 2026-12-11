@@ -29,10 +29,10 @@ export default defineConfig({
       "linteffect/no-positional-boolean-literal": "error",
     },
   }, {
-    files: ["**/effect3-consumer/src/qualification/dddStrict/*.ts"],
+    files: ["**/effect3-consumer/src/qualification/dddStrict/**/*.ts"],
     rules: { ...disableDefaults, ...effect3.dddStrictRules },
   }, {
-    files: ["**/effect4-consumer/src/qualification/dddStrict/*.ts"],
+    files: ["**/effect4-consumer/src/qualification/dddStrict/**/*.ts"],
     rules: { ...disableDefaults, ...dddStrictRules },
   }],
 });

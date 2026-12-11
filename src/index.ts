@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { definePlugin, defineRule } from "@oxlint/plugins";
 import { currentOnlyRules, effectUiStrictRuleNames, effectVersionFor, legacyOnlyRules, versionSensitiveRules, withEffectVersionSchema } from "./effect-version.ts";
 import type { EffectVersion } from "./effect-version.ts";
@@ -6343,6 +6344,65 @@ const noPublicAggregateSetter = createDomainRule(
   aggregateOptions,
 );
 
+function contextAddress(path: string, roots: readonly string[]) {
+  const parts = path.split("/");
+  for (let i = parts.length - 2; i >= 0; i--) {
+    if (roots.includes(parts[i]!)) return { name: parts[i + 1], area: parts[i + 2] };
+  }
+  return undefined;
+}
+
+function domainImportRule(
+  option: "contextRoots" | "infrastructurePaths" | "transportPaths",
+  defaults: readonly string[],
+  message: string,
+) {
+  return createDomainRule(
+    ["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression", "TSImportType"],
+    (node, context) => {
+      const source = getImportSource(node);
+      if (!source) return false;
+      const options = rulePathOptions(context);
+      const configured = stringArrayOption(options, option);
+      const patterns = configured ?? defaults;
+      const from = normalisePath(context.filename);
+      const specifier = source.replace(/\\/g, "/");
+      const relative = /^\.{1,2}(?:\/|$)/.test(specifier);
+      // Never treat a third-party package as a local layer by default.
+      if (!relative && !configured) return false;
+      const directory = posix.dirname(from);
+      const target = relative ? posix.join(directory, specifier) : specifier;
+      if (option === "contextRoots") {
+        const owner = contextAddress(from, patterns);
+        const dependency = contextAddress(target, patterns);
+        return !!owner && dependency?.area === "internal" && dependency.name !== owner.name;
+      }
+      // An Effect import alone does not turn the adapter itself into a model.
+      if (!options.domainPaths && !pathMatchesPattern(from, "domain/**")) return false;
+      // A shared ancestor named "infrastructure" is not a dependency.
+      const dependency = configured ? target : posix.relative(directory, target);
+      return patterns.some(pattern => pathMatchesPattern(dependency, pattern));
+    },
+    message,
+    { ...domainBoundaryOptions, [option]: domainPathOptions.domainPaths },
+  );
+}
+
+const noCrossContextInternalImport = domainImportRule(
+  "contextRoots", ["contexts"],
+  "Use the other context's public API instead of importing its internals.",
+);
+
+const noInfrastructureInDomain = domainImportRule(
+  "infrastructurePaths", ["infrastructure/**"],
+  "Keep adapters outside the domain. Inject a port and provide its implementation at the boundary.",
+);
+
+const noTransportModelInDomain = domainImportRule(
+  "transportPaths", ["transport/**"],
+  "Translate wire models at the boundary. Pass validated domain values to the model.",
+);
+
 const noRawDomainIdAlias = createDomainRule(
   ["TSTypeAliasDeclaration"],
   isRawDomainIdAlias,
@@ -8062,6 +8122,9 @@ const rules = {
   "no-direct-aggregate-mutation": noDirectAggregateMutation,
   "no-aggregate-state-overlay": noAggregateStateOverlay,
   "no-public-aggregate-setter": noPublicAggregateSetter,
+  "no-cross-context-internal-import": noCrossContextInternalImport,
+  "no-infrastructure-in-domain": noInfrastructureInDomain,
+  "no-transport-model-in-domain": noTransportModelInDomain,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -8139,6 +8202,9 @@ const strictDomainRuleNames = [
   "no-direct-aggregate-mutation",
   "no-aggregate-state-overlay",
   "no-public-aggregate-setter",
+  "no-cross-context-internal-import",
+  "no-infrastructure-in-domain",
+  "no-transport-model-in-domain",
 ] as const satisfies readonly RuleName[];
 
 const strictTestingObservabilityAndQaRuleNames = [
@@ -8201,6 +8267,9 @@ export type EffectRuleOptions = {
   configPaths?: readonly string[];
   domainPaths?: readonly string[];
   aggregateTypes?: readonly string[];
+  contextRoots?: readonly string[];
+  infrastructurePaths?: readonly string[];
+  transportPaths?: readonly string[];
   schemaFlagPairs?: readonly (readonly [string, string])[];
 };
 export type EffectRuleEntry = "error" | ["error", EffectRuleOptions];

@@ -1,4 +1,7 @@
 {
+  "no-cross-context-internal-import": "roadmap/17-ddd-enforcement/README.md",
+  "no-infrastructure-in-domain": "roadmap/17-ddd-enforcement/README.md",
+  "no-transport-model-in-domain": "roadmap/17-ddd-enforcement/README.md",
   "no-direct-aggregate-mutation": "roadmap/17-ddd-enforcement/README.md",
   "no-aggregate-state-overlay": "roadmap/17-ddd-enforcement/README.md",
   "no-public-aggregate-setter": "roadmap/17-ddd-enforcement/README.md",
