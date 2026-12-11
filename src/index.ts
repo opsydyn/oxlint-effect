@@ -5445,7 +5445,7 @@ function isGlobalConstructor(node: unknown, name: string, context: OxlintContext
 function isEffectExport(
   context: OxlintContext,
   node: unknown,
-  module: "Effect" | "Schema" | "Brand",
+  module: "Effect" | "Schema" | "Brand" | "Match",
   name: string,
   typePosition = false,
 ): boolean {
@@ -5999,28 +5999,37 @@ function brandedSchema(id: unknown, context: OxlintContext): boolean {
     isEffectSchemaMember(context, operator.callee, "brand");
 }
 
-function brandedType(type: unknown, context: OxlintContext): boolean {
+function domainType(type: unknown, context: OxlintContext) {
   let target = unwrapTypeAnnotation(type);
   if (target?.type === "TSTypeReference" && isIdentifier(target.typeName)) {
     const alias = domainDeclaration(target.typeName, "TSTypeAliasDeclaration", context);
     if (alias) target = unwrapTypeAnnotation(alias.typeAnnotation);
   }
+  return target;
+}
+
+function schemaTypeName(target: Node, context: OxlintContext): unknown {
+  // typeof Id.Type and Schema.Schema.Type<typeof Id> are both used by the consumers.
+  if (target.type === "TSTypeQuery") {
+    const name = target.exprName;
+    return isObjectValue(name) && name.type === "TSQualifiedName" && isIdentifier(name.right, "Type")
+      ? name.left : undefined;
+  }
+  const name = target.typeName;
+  if (target.type !== "TSTypeReference" || !isObjectValue(name) || name.type !== "TSQualifiedName" ||
+      !isIdentifier(name.right, "Type") || !isEffectExport(context, name.left, "Schema", "Schema", true)) return undefined;
+  const [query] = typeArguments(target);
+  return isObjectValue(query) && query.type === "TSTypeQuery" ? query.exprName : undefined;
+}
+
+function brandedType(type: unknown, context: OxlintContext): boolean {
+  const target = domainType(type, context);
   if (!target) return false;
   if (target.type === "TSIntersectionType" && Array.isArray(target.types)) {
     return target.types.some(part => part.type === "TSTypeReference" &&
       isEffectExport(context, part.typeName, "Brand", "Brand", true));
   }
-  // typeof Id.Type and Schema.Schema.Type<typeof Id> are both used by the consumers.
-  if (target.type === "TSTypeQuery") {
-    const name = target.exprName;
-    return isObjectValue(name) && name.type === "TSQualifiedName" && isIdentifier(name.right, "Type") &&
-      brandedSchema(name.left, context);
-  }
-  const name = target.typeName;
-  if (target.type !== "TSTypeReference" || !isObjectValue(name) || name.type !== "TSQualifiedName" ||
-      !isIdentifier(name.right, "Type") || !isEffectExport(context, name.left, "Schema", "Schema", true)) return false;
-  const [query] = typeArguments(target);
-  return isObjectValue(query) && query.type === "TSTypeQuery" && brandedSchema(query.exprName, context);
+  return brandedSchema(schemaTypeName(target, context), context);
 }
 
 const noDomainBrandAssertion = createDomainRule(
@@ -6030,27 +6039,32 @@ const noDomainBrandAssertion = createDomainRule(
   true,
 );
 
+function schemaFields(node: unknown, context: OxlintContext): Node[] {
+  if (!isObjectValue(node) || !Array.isArray(node.arguments)) return [];
+  const [first, second] = node.arguments;
+  const fields = first?.type === "ObjectExpression" && isEffectSchemaMember(context, node.callee, "Struct") ? first
+    : second?.type === "ObjectExpression" && isEffectSchemaMember(context, node.callee, "TaggedStruct") ? second : undefined;
+  return fields?.properties ?? [];
+}
+
 const noRawSchemaDomainId = createDomainRule(
   ["CallExpression"],
-  (node, context) => {
-    if (!isObjectValue(node) || !Array.isArray(node.arguments)) return false;
-    const fields = isEffectSchemaMember(context, node.callee, "Struct") ? node.arguments[0]
-      : isEffectSchemaMember(context, node.callee, "TaggedStruct") ? node.arguments[1] : undefined;
-    if (!isObjectValue(fields) || fields.type !== "ObjectExpression" || !Array.isArray(fields.properties)) return false;
-    return fields.properties.filter(field => field.type === "Property" &&
-      /(?:^id|Id|ID|_id)$/.test(staticKey(field.key, field.computed) ?? "") &&
-      ["String", "Number", "BigInt"].some(name => isEffectSchemaMember(context, field.value, name)));
-  },
+  (node, context) => schemaFields(node, context).filter(field => field.type === "Property" &&
+    /(?:^id|Id|ID|_id)$/.test(staticKey(field.key, field.computed) ?? "") &&
+    ["String", "Number", "BigInt"].some(name => isEffectSchemaMember(context, field.value, name))),
   "A raw schema ID is interchangeable with other IDs. Use a branded schema and keep wire primitives at the boundary.",
   true,
 );
 
+function bindingAnnotation(node: unknown, context: OxlintContext) {
+  if (!isIdentifier(node)) return undefined;
+  const def = lexicalBinding(node, context)?.defs.find(d => d.type === "Parameter" || d.type === "Variable");
+  return (def?.name as Node | undefined)?.typeAnnotation;
+}
+
 function brandedValue(node: unknown, context: OxlintContext): boolean {
   if (!isObjectValue(node)) return false;
-  if (isIdentifier(node)) {
-    const def = lexicalBinding(node, context)?.defs.find(d => d.type === "Parameter" || d.type === "Variable");
-    return brandedType((def?.name as Node | undefined)?.typeAnnotation, context);
-  }
+  if (isIdentifier(node)) return brandedType(bindingAnnotation(node, context), context);
   const callee = node.callee;
   return node.type === "CallExpression" && isObjectValue(callee) && callee.type === "MemberExpression" &&
     !callee.computed && isIdentifier(callee.property, "make") && brandedSchema(callee.object, context);
@@ -6072,6 +6086,131 @@ const noPrimitiveDomainReturn = createDomainRule(
     return leaks ? [result] : [];
   }),
   "This public return type erases a domain brand. Preserve the branded type or infer it.",
+  true,
+);
+
+const stateDeclarations = ["TSInterfaceDeclaration", "TSTypeLiteral", "CallExpression"];
+
+function stateFields(node: unknown, context: OxlintContext) {
+  const fields = isObjectValue(node) && node.type === "CallExpression"
+    ? schemaFields(node, context) : typeMembers(node) as Node[];
+  if (!fields.length) return undefined;
+  const result = new Map<string, { field: Node; value: Node; optional: boolean }>();
+  for (const field of fields) {
+    if (field.type !== "Property" && field.type !== "TSPropertySignature") return undefined;
+    const key = staticKey(field.key, field.computed);
+    const value = field.value ?? unwrapTypeAnnotation(field.typeAnnotation);
+    if (!key || !isObjectValue(value)) return undefined;
+    const wrapped = value.type === "CallExpression" &&
+      ["optional", "optionalKey"].some(name => isEffectSchemaMember(context, value.callee, name));
+    const inner = wrapped ? (value.arguments as Node[])[0] : value;
+    if (!inner) return undefined;
+    result.set(key, { field, value: inner, optional: wrapped || !!field.optional });
+  }
+  return result;
+}
+
+// A single unknown member keeps the input open. Never infer closure from
+// the cases the author happened to handle in a match.
+function stateVariants(type: unknown, context: OxlintContext, tagged = false): string[] {
+  const target = domainType(type, context);
+  if (!target) return [];
+  let values: unknown[] = [];
+  if (target.type === "TSUnionType" && Array.isArray(target.types)) {
+    values = target.types.map(part => {
+      if (!tagged) return part.literal;
+      const tag = stateFields(domainType(part, context), context)?.get("_tag");
+      return tag?.optional ? undefined : tag?.value.literal;
+    });
+  } else {
+    const schema = target.type === "CallExpression" ? target
+      : domainDeclaration(schemaTypeName(target, context), "VariableDeclarator", context)?.init;
+    if (!isObjectValue(schema) || schema.type !== "CallExpression" || !Array.isArray(schema.arguments)) return [];
+    const args = schema.arguments;
+    const members = args[0]?.type === "ArrayExpression" ? args[0].elements : args;
+    if (isEffectSchemaMember(context, schema.callee, "Union")) {
+      values = members.map((item: Node) => {
+        const member = isIdentifier(item) ? domainDeclaration(item, "VariableDeclarator", context)?.init : item;
+        if (!isObjectValue(member) || member.type !== "CallExpression" || !Array.isArray(member.arguments) ||
+            !isEffectSchemaMember(context, member.callee, tagged ? "TaggedStruct" : "Literal")) return undefined;
+        return member.arguments[0];
+      });
+    } else if (!tagged && ["Literal", "Literals"].some(name => isEffectSchemaMember(context, schema.callee, name))) {
+      values = members;
+    }
+  }
+  if (!values.every(isStringLiteral)) return [];
+  const names = new Set(values.map(value => (value as Node).value as string));
+  return names.size >= 2 ? [...names] : [];
+}
+
+const noOptionalStatePayload = createDomainRule(
+  stateDeclarations,
+  (node, context) => {
+    const fields = stateFields(node, context);
+    if (!fields) return false;
+    const tag = fields.get("_tag") ?? fields.get("status") ?? fields.get("state") ?? fields.get("kind");
+    if (!tag || tag.optional) return false;
+    const variants = stateVariants(tag.value, context).map(name => name.toLowerCase());
+    return [...fields].flatMap(([key, { field, optional }]) => {
+      if (!optional) return [];
+      const payload = variants.some(name =>
+        (key.startsWith(name) && /^[A-Z_]/.test(key.slice(name.length))) ||
+        (name === "success" && /^(data|value|result)$/.test(key)) ||
+        (/^(failure|failed|error)$/.test(name) && /^(error|cause)$/.test(key)) ||
+        (/^(rejected|cancelled|canceled)$/.test(name) && key === "reason") ||
+        (/^(approved|paid)$/.test(name) && key === "receipt"));
+      return payload ? [field] : [];
+    });
+  },
+  "Make this payload required on its own state variant.",
+  true,
+);
+
+const exclusiveStates = [
+  ["pending", "approved", "rejected"], ["active", "inactive"], ["enabled", "disabled"],
+  ["open", "closed"], ["locked", "unlocked"], ["shipped", "cancelled", "canceled"],
+  ["loading", "success", "failure", "error"], ["paid", "unpaid"],
+];
+
+const noStateBooleanCluster = createDomainRule(
+  stateDeclarations,
+  (node, context) => {
+    const fields = stateFields(node, context);
+    if (!fields) return false;
+    const flags = new Set<string>();
+    for (const [key, { value }] of fields) {
+      if (isBooleanTypeAnnotation(value) || isEffectSchemaMember(context, value, "Boolean")) {
+        flags.add(key.replace(/^is(?=[A-Z])/, "").toLowerCase());
+      }
+    }
+    return exclusiveStates.some(group => group.filter(flag => flags.has(flag)).length > 1);
+  },
+  "Use a tagged union for mutually exclusive lifecycle flags.",
+  true,
+);
+
+const requireExhaustiveDomainMatch = createDomainRule(
+  ["CallExpression"],
+  (node, context) => {
+    if (!isObjectValue(node) || !Array.isArray(node.arguments) || node.arguments.length < 2) return false;
+    const pipe = node.callee;
+    const fallback = node.arguments.at(-1);
+    if (fallback?.type !== "CallExpression" || !isEffectExport(context, fallback.callee, "Match", "orElse")) return false;
+    const method = isObjectValue(pipe) && pipe.type === "MemberExpression" && !pipe.computed && isIdentifier(pipe.property, "pipe");
+    const start = method ? pipe.object : concurrencyApi(pipe, context) === "pipe" ? node.arguments[0] : undefined;
+    const cases = node.arguments.slice(method ? 0 : 1, -1);
+    if (!cases.length || !isObjectValue(start) || start.type !== "CallExpression") return false;
+    const type = isEffectExport(context, start.callee, "Match", "type") ? typeArguments(start)[0]
+      : isEffectExport(context, start.callee, "Match", "value") ? bindingAnnotation((start.arguments as Node[])[0], context) : undefined;
+    if (!type) return false;
+    const tagged = isEffectExport(context, cases[0].callee, "Match", "tag");
+    if (!cases.every(branch => branch.type === "CallExpression" &&
+        isEffectExport(context, branch.callee, "Match", tagged ? "tag" : "when") &&
+        isStringLiteral(branch.arguments[0]))) return false;
+    return stateVariants(type, context, tagged).length ? [fallback] : [];
+  },
+  "Handle each variant explicitly. Use Match.exhaustive instead of Match.orElse.",
   true,
 );
 
@@ -7788,6 +7927,9 @@ const rules = {
   "no-domain-brand-assertion": noDomainBrandAssertion,
   "no-raw-schema-domain-id": noRawSchemaDomainId,
   "no-primitive-domain-return": noPrimitiveDomainReturn,
+  "no-optional-state-payload": noOptionalStatePayload,
+  "no-state-boolean-cluster": noStateBooleanCluster,
+  "require-exhaustive-domain-match": requireExhaustiveDomainMatch,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -7855,10 +7997,13 @@ for (const ruleName of versionSensitiveRules) {
 
 type RuleName = keyof typeof rules;
 
-const domainIntegrityRuleNames = [
+const strictDomainRuleNames = [
   "no-domain-brand-assertion",
   "no-raw-schema-domain-id",
   "no-primitive-domain-return",
+  "no-optional-state-payload",
+  "no-state-boolean-cluster",
+  "require-exhaustive-domain-match",
 ] as const satisfies readonly RuleName[];
 
 const strictTestingObservabilityAndQaRuleNames = [
@@ -7905,7 +8050,7 @@ const strictEffectCompositionRuleNames = [
 ] as const satisfies readonly RuleName[];
 
 type StrictRuleName = StrictTestingObservabilityAndQaRuleName |
-  typeof domainIntegrityRuleNames[number] |
+  typeof strictDomainRuleNames[number] |
   "no-positional-boolean-literal" |
   typeof effectUiStrictRuleNames[number] |
   typeof strictConcurrencySafetyRuleNames[number] |
@@ -8095,7 +8240,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     ...domainModelingRules,
     ...errorModelingRules,
   } as const;
-  const dddStrictRules = { ...dddRules, ...rulesFromNames(domainIntegrityRuleNames, version) } as const;
+  const dddStrictRules = { ...dddRules, ...rulesFromNames(strictDomainRuleNames, version) } as const;
 
   const effectFlowRules = rulesFromNames([
     "no-piped-yield-in-gen",
@@ -8157,7 +8302,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
 
   const allRules = rulesFromNames(Object.keys(rules) as RuleName[], version);
   const recommendedExcludedRuleNames = [
-    ...domainIntegrityRuleNames,
+    ...strictDomainRuleNames,
     "no-positional-boolean-literal",
     ...effectUiStrictRuleNames,
     ...strictTestingObservabilityAndQaRuleNames,

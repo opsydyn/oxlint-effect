@@ -1,4 +1,49 @@
 {
+  "no-optional-state-payload": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Optional variant fields on TypeScript records and Struct with closed string discriminants; optional metadata and open inputs stay clean.",
+      "Both packed majors: 5 findings in src/qualification/dddStrict/states.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-state-boolean-cluster": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Exclusive Boolean flags in type literals, interfaces and Effect Struct. Independent flags and literal Boolean variants stay clean.",
+      "Both packed majors: 3 findings in src/qualification/dddStrict/states.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "require-exhaustive-domain-match": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Direct Match.tag or literal Match.when with orElse over locally closed unions. Includes both pipe forms, aliases, schema-backed states and open input controls.",
+      "Both packed majors: 3 findings in src/qualification/dddStrict/states.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-domain-brand-assertion": {
     "sensitive": false,
     "applicability": {

@@ -1,5 +1,65 @@
 [
   {
+    "rule": "no-optional-state-payload",
+    "version": 4,
+    "classification": "unchanged",
+    "variants": [
+      "Optional variant fields on TypeScript records and Struct with closed string discriminants; optional metadata and open inputs stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/states.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/states.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/states.bad.ts": {
+        "linteffect/no-optional-state-payload": 5
+      }
+    },
+    "runtime": "src/qualification/dddStrict/states.contracts.ts"
+  },
+  {
+    "rule": "no-state-boolean-cluster",
+    "version": 4,
+    "classification": "unchanged",
+    "variants": [
+      "Exclusive Boolean flags in type literals, interfaces and Effect Struct. Independent flags and literal Boolean variants stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/states.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/states.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/states.bad.ts": {
+        "linteffect/no-state-boolean-cluster": 3
+      }
+    },
+    "runtime": "src/qualification/dddStrict/states.contracts.ts"
+  },
+  {
+    "rule": "require-exhaustive-domain-match",
+    "version": 4,
+    "classification": "unchanged",
+    "variants": [
+      "Direct Match.tag or literal Match.when with orElse over locally closed unions. Includes both pipe forms, aliases, schema-backed states and open input controls."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/states.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/states.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/states.bad.ts": {
+        "linteffect/require-exhaustive-domain-match": 3
+      }
+    },
+    "runtime": "src/qualification/dddStrict/states.contracts.ts"
+  },
+  {
     "rule": "no-domain-brand-assertion",
     "version": 4,
     "classification": "unchanged",

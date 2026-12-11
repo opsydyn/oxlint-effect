@@ -20,7 +20,8 @@ raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 ## Strict Integrity
 
 After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
-`ddd` preset plus three integrity checks. Confirm the installed version and
+`ddd` preset plus three integrity checks and three
+[state checks](domain-decisions.md#strict-state-modeling). Confirm the installed version and
 the selected domain paths before changing code. Keep deliberate wire
 conversion at an explicit boundary, outside the domain override.
 

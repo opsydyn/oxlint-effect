@@ -9,6 +9,20 @@ Read the paired [failures](../assets/domain-decisions.bad.ts) and
 [repairs](../assets/domain-decisions.good.ts). Each failure has one intentional
 DDD diagnostic; the complete repair is linted with the full `ddd` preset.
 
+## Strict State Modeling
+
+With `dddStrict` or `effect3.dddStrict`, identify the actual valid states
+before changing a model. Preserve the wire format and confirm how invalid
+legacy combinations should be handled.
+
+- `no-optional-state-payload`: put required data on the owning tagged
+  variant. Do not make shared optional metadata mandatory.
+- `no-state-boolean-cluster`: use a single lifecycle state only if those
+  flags cannot coexist. Independent facts and historical flags may be valid.
+- `require-exhaustive-domain-match`: enumerate each known case with its
+  prior outcome, then use `Match.exhaustive`. Keep genuinely open-input
+  fallbacks. Check both the compiler and every existing runtime outcome.
+
 ## Domain Vocabulary
 
 `linteffect/no-magic-domain-string` flags raw status comparisons. The example

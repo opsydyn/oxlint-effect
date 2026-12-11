@@ -6,7 +6,10 @@ import { join, resolve } from "node:path";
 import * as current from "../src/index";
 
 const root = resolve(import.meta.dir, "..");
-const additions = ["no-domain-brand-assertion", "no-raw-schema-domain-id", "no-primitive-domain-return"];
+const additions = [
+  "no-domain-brand-assertion", "no-raw-schema-domain-id", "no-primitive-domain-return",
+  "no-optional-state-payload", "no-state-boolean-cluster", "require-exhaustive-domain-match",
+];
 const rules = Object.fromEntries(additions.map(id => [`linteffect/${id}`, "error"]));
 
 function inspect(source: string, selected: object = rules, filename = "domain.ts") {
@@ -33,7 +36,7 @@ function inspect(source: string, selected: object = rules, filename = "domain.ts
   }
 }
 
-describe("strict domain integrity", () => {
+describe("strict domain models", () => {
   for (const [major, policy] of [[4, current], [3, current.effect3]] as const) {
     it(`extends only the opt-in DDD preset for Effect ${major}`, () => {
       expect(Object.entries(policy.dddStrictRules)).toEqual(Object.entries({ ...policy.dddRules, ...rules }));
@@ -47,16 +50,16 @@ describe("strict domain integrity", () => {
       }
     });
 
-    it(`reports only the annotated sites and respects wire boundaries on Effect ${major}`, () => {
+    it.each([["integrity", 9], ["states", 11]] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
       const read = (file: string) => readFileSync(join(root, `examples/effect${major}-consumer/src/qualification/dddStrict`, file), "utf8");
-      const bad = read("integrity.bad.ts");
+      const bad = read(`${pair}.bad.ts`);
       const expected = bad.split("\n").flatMap((line, index) => {
         const id = line.match(/EXPECT: linteffect\/(.*)/)?.[1];
         return id ? [`${index + 2}:linteffect(${id})`] : [];
       });
-      expect(expected).toHaveLength(9);
+      expect(expected).toHaveLength(count);
       expect(inspect(bad, policy.dddStrictRules)).toEqual(expected.sort());
-      expect(inspect(read("integrity.good.ts"), policy.dddStrictRules)).toEqual([]);
+      expect(inspect(read(`${pair}.good.ts`), policy.dddStrictRules)).toEqual([]);
       expect(inspect(read("main.ts"), policy.dddStrictRules, "main.ts")).toEqual([]);
       expect(inspect(bad, policy.dddRules)).toEqual([]);
     });
@@ -125,5 +128,63 @@ const typeOnly = Types.Struct({ id: Types.String });
       "6:linteffect(no-raw-schema-domain-id)", "7:linteffect(no-domain-brand-assertion)",
       "8:linteffect(no-primitive-domain-return)",
     ]);
+  });
+
+  it("checks pure declarations only in configured paths; excludes boundaries and independent flags", () => {
+    const source = `
+type Review = { state: "Open" | "Closed"; closedBy?: string; note?: string };
+interface Dialog { isOpen: boolean; isClosed: boolean }
+type Permissions = { canApprove: boolean; canReject: boolean; enabled: boolean };
+type Fact = { status: string; error?: string; data?: string };
+type Approved = { _tag: "Approved"; approvedBy?: string };
+`;
+    const scoped = Object.fromEntries(Object.keys(rules).map(id => [id, ["error", { domainPaths: ["**/*.ts"] }]]));
+    expect(inspect(source)).toEqual([]);
+    expect(inspect(source, scoped)).toEqual([
+      "2:linteffect(no-optional-state-payload)", "3:linteffect(no-state-boolean-cluster)",
+    ]);
+    expect(inspect(source, scoped, "main.ts")).toEqual([]);
+  });
+
+  it("resolves imported APIs without guessing open, partial or shadowed decisions", () => {
+    const source = `
+import { Match, Schema } from "elsewhere";
+import * as Fx from "effect";
+import { Struct, Boolean as Flag } from "effect/Schema";
+import { value, tag, orElse } from "effect/Match";
+type State = { _tag: "Open" } | { _tag: "Closed" };
+const direct = (state: State) => value(state).pipe(tag("Open", yes), orElse(no));
+const nested = Fx.Match.type<State>().pipe(Fx.Match.tag("Closed", yes), Fx.Match.orElse(no));
+const flags = Struct({ enabled: Flag, disabled: Flag });
+const open = (s: State | { _tag: string }) => value(s).pipe(tag("Open", yes), orElse(no));
+const partial = (s: State) => value(s).pipe(Fx.Match.when(predicate, yes), orElse(no));
+const local = (value: any, s: State) => value(s).pipe(tag("Open", yes), orElse(no));
+const foreign = Match.type<State>().pipe(Match.tag("Open", yes), Match.orElse(no));
+const foreignSchema = Schema.Struct({ enabled: Schema.Boolean, disabled: Schema.Boolean });
+const unrelated = (s: State) => value(s).pipe(tag("Open", yes), other.orElse(no));
+const notFlags = Struct({ enabled: Flag, disabled: Fx.Schema.Literal(false) });
+`;
+    expect(inspect(source)).toEqual([
+      "7:linteffect(require-exhaustive-domain-match)", "8:linteffect(require-exhaustive-domain-match)",
+      "9:linteffect(no-state-boolean-cluster)",
+    ]);
+  });
+
+  it("requires the real pipe binding and skips opaque schema members and optional tags", () => {
+    const source = `
+import { Match as M, Schema as S, pipe as run } from "effect";
+const yes = S.TaggedStruct("Yes", {});
+const no = S.TaggedStruct("No", {});
+const Known = S.Union([yes, no]);
+const Open = S.Union([yes, no, other]);
+type Answer = typeof Known.Type;
+const bad = (s: Answer) => run(M.value(s), M.tag("Yes", ok), M.orElse(reject));
+const local = (run: any, s: Answer) => run(M.value(s), M.tag("Yes", ok), M.orElse(reject));
+const unknown = (s: typeof Open.Type) => M.value(s).pipe(M.tag("Yes", ok), M.orElse(reject));
+const optional = M.type<{ _tag?: "Yes" } | { _tag: "No" }>().pipe(M.tag("Yes", ok), M.orElse(reject));
+const opaque = S.Struct({ ...input, active: S.Boolean, inactive: S.Boolean });
+const boundary = S.Struct({ state: S.String, data: S.optional(S.String) });
+`;
+    expect(inspect(source)).toEqual(["8:linteffect(require-exhaustive-domain-match)"]);
   });
 });

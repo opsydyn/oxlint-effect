@@ -31,20 +31,28 @@ See [ADR 0006](../../docs/adr/0006-domain-modeling-scope.md), the
 | [x] | `linteffect/no-raw-schema-domain-id` | Direct primitive ID fields in Effect Struct and TaggedStruct models. |
 | [x] | `linteffect/no-primitive-domain-return` | Public primitive return or success types erasing a directly returned brand. |
 
-The 25-rule preset adds these three checks to `ddd` on both majors
+The first strict slice added these three checks to `ddd` on both majors
 ([ADR 0007](../../docs/adr/0007-strict-domain-integrity.md)).
 See [configuration and limits](../../README.md#strict-ddd),
 [Effect 4 examples](../../examples/effect4-consumer/src/qualification/dddStrict)
 and [Effect 3 examples](../../examples/effect3-consumer/src/qualification/dddStrict).
 Use file overrides for transport models. Cross-file brand inference, opaque
 helpers and inferred contracts remain outside these syntax-based checks.
-Next: group 2. Seven groups (21 proposed rules) remain.
 
 ## 2. Representable States
 
-- [ ] `no-optional-state-payload`: state-specific data made optional across all variants.
-- [ ] `no-state-boolean-cluster`: incompatible flags beyond the existing explicit pairs.
-- [ ] `require-exhaustive-domain-match`: a closed decision silently handled by fallback.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-optional-state-payload` | Optional variant-specific fields next to a finite string discriminator. |
+| [x] | `linteffect/no-state-boolean-cluster` | Conflicting lifecycle flags on a TypeScript or Effect Schema record. |
+| [x] | `linteffect/require-exhaustive-domain-match` | Direct tag or literal cases with a fallback over a locally closed union. |
+
+The strict preset now contains 28 rules. See [trigger boundaries](../../README.md#representable-states),
+[ADR 0008](../../docs/adr/0008-representable-states.md), and annotated
+[Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/states.bad.ts)
+and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/states.bad.ts)
+cases. Intentional metadata, independent flags and open inputs are controls.
+Next: Aggregate Integrity. Six groups (18 proposed rules) remain.
 
 ## 3. Aggregate Integrity
 

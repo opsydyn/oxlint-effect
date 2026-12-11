@@ -3699,6 +3699,72 @@
           ]
         }
       },
+      "no-optional-state-payload": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-optional-state-payload"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-optional-state-payload"
+          ]
+        }
+      },
+      "no-state-boolean-cluster": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-state-boolean-cluster"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-state-boolean-cluster"
+          ]
+        }
+      },
+      "require-exhaustive-domain-match": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: require-exhaustive-domain-match"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: require-exhaustive-domain-match"
+          ]
+        }
+      },
       "no-domain-brand-assertion": {
         "applicability": {
           "3": true,
@@ -3778,10 +3844,12 @@
     },
     "skillEvidence": {
       "3": [
-        "skills/oxlint-effect/references/domain-modeling.md"
+        "skills/oxlint-effect/references/domain-modeling.md",
+        "skills/oxlint-effect/references/domain-decisions.md"
       ],
       "4": [
-        "skills/oxlint-effect/references/domain-modeling.md"
+        "skills/oxlint-effect/references/domain-modeling.md",
+        "skills/oxlint-effect/references/domain-decisions.md"
       ]
     }
   },

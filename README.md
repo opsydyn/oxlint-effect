@@ -42,7 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
-- [Strict DDD and domain integrity](#strict-ddd)
+- [Strict DDD: domain integrity and state modeling](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -419,7 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus three [Domain Integrity](#strict-ddd) rules. Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus six [integrity and state-modeling checks](#strict-ddd). Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1047,8 +1047,9 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** `dddStrict` includes all 22 `ddd` checks plus
-three integrity checks. Existing `ddd`, `domainModeling`, `recommended` and
+**Next minor after 2.6.0.** The 28-rule `dddStrict` preset includes all 22
+`ddd` rules, three integrity checks and three state-modeling checks.
+Existing `ddd`, `domainModeling`, `recommended` and
 `typeAware` selections are unchanged. Both majors' `allRules` include the
 additions. To apply the entire preset only to the domain:
 
@@ -1072,6 +1073,9 @@ to enable `ddd` separately.
 | `linteffect/no-domain-brand-assertion` | `raw as OrderId` or `<OrderId>raw` when the target is a locally known Effect brand. | Decode untrusted inputs with a validated schema; for trusted values use its constructor. |
 | `linteffect/no-raw-schema-domain-id` | Inline `id`, `customerId`, `orderID` or `order_id` fields declared directly as `Schema.String`, `Number` or `BigInt` in `Struct` or `TaggedStruct`. | Reference a branded ID schema. Keep wire primitives in the adapter. |
 | `linteffect/no-primitive-domain-return` | Explicitly widening a branded value to `string`, `number`, `bigint` or `boolean` in an exported function, including `Effect.succeed(id)` with an explicit primitive success type. | Preserve the branded return type or let TypeScript infer it. |
+| `linteffect/no-optional-state-payload` | A closed discriminator with optional state data, such as `approvedBy?` on a pending/approved record. | Require the field on the variant that owns it. Keep independent metadata optional. |
+| `linteffect/no-state-boolean-cluster` | Conflicting lifecycle booleans such as `isApproved` and `isRejected` on one model. | Use a single state or a tagged union when the flags are mutually exclusive. |
+| `linteffect/require-exhaustive-domain-match` | A final `Match.orElse` after literal or tag cases on a locally known closed union. | Name each case and end with `Match.exhaustive`; keep genuine fallbacks on open input. |
 
 ```ts
 import { Schema } from "effect";
@@ -1117,11 +1121,61 @@ bindings or `.make(...)` results, not business names or formatted strings.
 For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
 explicitly enable native `typescript/no-unsafe-type-assertion` and
 `typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
-The three plugin checks require no type service and do not autofix.
+These six plugin checks require no type service and do not autofix.
 See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
 or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect3-consumer/src/qualification/dddStrict/integrity.good.ts).
+
+#### Representable States
+
+An approval requires a reviewer. Two independent booleans or a single
+record with `approvedBy?: string` cannot express that constraint:
+
+```ts
+import { Match } from "effect";
+
+type Review =
+  | { readonly _tag: "Pending" }
+  | { readonly _tag: "Approved"; readonly approvedBy: string }
+  | { readonly _tag: "Rejected"; readonly reason: string };
+
+export const label = (state: Review) => Match.value(state).pipe(
+  Match.tag("Pending", () => "waiting"),
+  Match.tag("Approved", review => review.approvedBy),
+  Match.tag("Rejected", review => review.reason),
+  Match.exhaustive,
+);
+```
+
+The declaration checks inspect TypeScript type literals and interfaces and
+inline Effect `Schema.Struct` and `TaggedStruct` fields. They skip spreads and
+dynamic keys. They are design warnings, not proof of a business invariant.
+
+- **Payloads:** `_tag`, `status`, `state` or `kind` must have at least two known
+  string cases. The rule checks optional properties, `Schema.optional` and
+  `optionalKey`. It recognizes variant prefixes such as `approvedBy` or
+  `paid_at`, success data/value/result, failure/failed/error error or cause,
+  rejection/cancellation reason and approval/payment receipt. A general
+  optional `note` is fine.
+- **Flags:** at least two boolean fields from one family trigger one report:
+  pending/approved/rejected, active/inactive, enabled/disabled, open/closed,
+  locked/unlocked, shipped/cancelled/canceled, loading/success/failure/error,
+  or paid/unpaid. The `is` prefix is supported. Boolean literals and unrelated
+  settings stay clean. This checks declarations, not the conditions or
+  user-defined schema pairs checked by `no-implicit-state-machine-object`.
+- **Matching:** `Match.type<T>()` or `Match.value(typedBinding)` must resolve
+  to a closed string union or a union of tagged records, including local
+  schema-derived types. Both `.pipe` and imported `pipe` support direct
+  `Match.tag` or literal `Match.when` cases followed by `Match.orElse`.
+  Open strings, unknown members, predicates and unrelated imports are skipped.
+  TypeScript checks missing cases after you adopt `Match.exhaustive`.
+
+See [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/states.bad.ts)
+and [repairs](examples/effect4-consumer/src/qualification/dddStrict/states.good.ts),
+or [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/states.bad.ts)
+and [repairs](examples/effect3-consumer/src/qualification/dddStrict/states.good.ts).
+The measured runtime budget is now 34 kB; see [ADR 0008](docs/adr/0008-representable-states.md).
 
 ### Error Modeling
 

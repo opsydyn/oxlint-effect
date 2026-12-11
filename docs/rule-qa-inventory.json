@@ -1,4 +1,7 @@
 {
+  "no-optional-state-payload": "roadmap/17-ddd-enforcement/README.md",
+  "no-state-boolean-cluster": "roadmap/17-ddd-enforcement/README.md",
+  "require-exhaustive-domain-match": "roadmap/17-ddd-enforcement/README.md",
   "no-domain-brand-assertion": "roadmap/17-ddd-enforcement/README.md",
   "no-raw-schema-domain-id": "roadmap/17-ddd-enforcement/README.md",
   "no-primitive-domain-return": "roadmap/17-ddd-enforcement/README.md",
