@@ -9,6 +9,14 @@ These are syntax-based design-smell detectors. Confirm the installed rule's
 documented trigger and the actual business contract before deciding on a repair.
 `ddd` includes both domain and error modeling; `domainModeling` is narrower.
 
+After 2.6.0, inspect each modeling rule's `domainPaths` first. A configured
+list replaces import-based scope, even for plain TypeScript. Without it,
+an Effect ecosystem import anywhere in the file enables the modeling checks.
+Do not add a dummy import to force diagnostics. Scope transport code separately.
+An imported `Schema.Literal(false)` is data, and checking `_tag` or `typeof`
+is legitimate narrowing. Preserve them when repairing positional flags or
+raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
+
 ## Repair Decisions
 
 | Rule | Domain question | Preferred direction |

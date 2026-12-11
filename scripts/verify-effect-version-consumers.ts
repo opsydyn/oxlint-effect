@@ -85,12 +85,34 @@ try {
     const packedSkill = join(root, "node_modules/@opsydyn/oxlint-effect/skills/oxlint-effect/assets", ...(major === 4 ? ["effect4"] : []));
     await cp(packedSkill, join(root, "src/skill-assets"), { recursive: true, filter: path => major === 4 || basename(path) !== "effect4" });
     await cp(join(repoRoot, "examples/shared/boolean-blindness"), join(root, "src/boolean-blindness"), { recursive: true });
+    await cp(join(repoRoot, "examples/shared/ddd-foundations"), join(root, "src/ddd-foundations"), { recursive: true });
     assertCommandSuccess(run("bun", ["run", "typecheck"], root), `Effect ${major} typecheck`);
     // UI has its own locked typecheck against Effect 4.1; only lint these sources here.
     if (major === 4) await cp(join(repoRoot, "examples/effect-ui-consumer/src"), join(root, "src/effect-ui"), { recursive: true });
     if (major === 3) assertCommandSuccess(run("bun", ["run", "test:security"], root), "Effect 3 cookie security regression");
     assertCommandSuccess(run("bun", ["-e", 'await import("./src/composition.contracts.ts"); console.log("Packed composition completed")'], root), `Effect ${major} group composition`, "Packed composition completed");
     const policy = major === 3 ? (await import("../src/index.ts")).effect3 : await import("../src/index.ts");
+    const foundations = "src/ddd-foundations";
+    const domain = `${foundations}/domain`;
+    const domainConfig = "oxlint.domain.generated.json";
+    const domainRules = Object.keys(policy.domainModelingRules);
+    const configureDomain = (rules: object) => writeFile(join(root, domainConfig), JSON.stringify({
+      categories: { correctness: "off" }, jsPlugins: [...policy.jsPlugins], rules,
+    }));
+    await configureDomain(Object.fromEntries(domainRules.map(name => [name, ["error", { domainPaths: ["**/domain/**"] }]])));
+    verifyLint(root, domainConfig, [`${domain}/orders.bad.ts`], Object.fromEntries(domainRules.map(name => [name, 1])), 1);
+    verifyLint(root, domainConfig, [`${domain}/orders.good.ts`, `${foundations}/transport/orders.good.ts`], {}, 0);
+    await configureDomain({ ...policy.dddRules, "linteffect/no-positional-boolean-literal": "error" });
+    verifyLint(root, domainConfig, [`${domain}/bindings.bad.ts`], {
+      "linteffect/no-adhoc-domain-error": 3, "linteffect/no-expected-state-as-error": 1,
+      "linteffect/no-effect-fail-error-message": 1, "linteffect/no-error-as-public-effect-error": 1,
+      "linteffect/no-unknown-public-error-channel": 1, "linteffect/no-mixed-effect-error-shapes": 1,
+    }, 1);
+    verifyLint(root, domainConfig, [`${domain}/vocabulary.bad.ts`], {
+      "linteffect/no-magic-domain-string": 2, "linteffect/no-positional-boolean-literal": 2,
+    }, 1);
+    verifyLint(root, domainConfig, [`${domain}/orders.bad.ts`, `${domain}/bindings.good.ts`,
+      `${domain}/vocabulary.good.ts`, "src/skill-assets/domain-decisions.good.ts"], {}, 0);
     const policyConfig = "oxlint.policy.generated.json";
     await writeFile(join(root, policyConfig), JSON.stringify({ categories: { correctness: "off" }, jsPlugins: [...policy.jsPlugins], rules: policy.recommendedRules }));
     verifyLint(root, policyConfig, ["src/policy-contracts.good.ts"], {}, 0);
@@ -347,7 +369,7 @@ try {
         await writeFile(join(root, config), JSON.stringify({ categories: { correctness: "off" }, jsPlugins: [{ name: "linteffect", specifier: "@opsydyn/oxlint-effect" }], rules: { [rule]: ["error", { boundaryPaths }] } }));
         verifyLint(root, config, [main], count ? { [rule]: count } : {}, count ? 1 : 0);
       }
-      verifyLint(root, config, ["src/qualification/domainModeling/no-new-date-in-domain-logic.bad.ts"], { [rule]: 8 }, 1);
+      verifyLint(root, config, ["src/qualification/domainModeling/no-new-date-in-domain-logic.bad.ts"], { [rule]: 7 }, 1);
     }
     const testFixtures = cases.filter(entry => ["no-runpromise-in-non-async-test-body", "require-effect-flip-for-error-test", "no-test-mock-layer-when-default-available"].includes(entry.rule)).flatMap(entry => [...entry.bad, ...entry.good]);
     if (testFixtures.length) assertCommandSuccess(run("bun", ["test", ...[...new Set(testFixtures)].map(path => `./${path}`)], root, 60_000), `Effect ${major} actual test fixtures`);

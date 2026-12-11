@@ -2,7 +2,7 @@
 
 | Status | Standalone Opt-In | Scope |
 | --- | --- | --- |
-| [x] | `linteffect/no-positional-boolean-literal` | Flags bare positional booleans in calls and constructors, without requiring Effect imports or changing the group preset. |
+| [x] | `linteffect/no-positional-boolean-literal` | Flags bare positional booleans in calls and constructors, without requiring Effect imports or changing the group preset. Exempts actual Effect Schema.Literal calls. |
 
 Style separation rules are strict readability heuristics. They enforce the
 style-guide principle that each function should have one obvious style:

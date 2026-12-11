@@ -3,6 +3,9 @@
 Domain modeling rules are design-smell detectors. They belong mostly in `ddd`
 or `strict` because useful warnings may require project-specific tolerance.
 
+See [DDD Enforcement](../17-ddd-enforcement/README.md) for the domain path
+option, binding and guard corrections, and planned opt-in policies.
+
 Primary references:
 
 - `EffectPatterns-main/packages/analysis-core/DOMAIN_MODELING_ANTI_PATTERNS.md`

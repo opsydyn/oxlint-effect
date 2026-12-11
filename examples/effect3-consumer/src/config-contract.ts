@@ -1,10 +1,17 @@
 import { defineConfig } from "oxlint";
 import { effect3 } from "@opsydyn/oxlint-effect";
-const { recommended, ddd, dddRules, typeAware } = effect3;
-import type { EffectRuleOptions } from "@opsydyn/oxlint-effect";
+const { recommended, ddd, dddRules, domainModeling, typeAware } = effect3;
+import type { EffectRuleEntry, EffectRuleOptions } from "@opsydyn/oxlint-effect";
 
 export const recommendedConfig = defineConfig({ jsPlugins: [...recommended.jsPlugins], rules: recommended.rules });
 export const domainConfig = defineConfig({ jsPlugins: [...ddd.jsPlugins], rules: ddd.rules });
+const domainPaths = ["**/domain/**", "packages/orders/model/**"];
+export const scopedDomainConfig = defineConfig({
+  jsPlugins: [...domainModeling.jsPlugins],
+  rules: Object.fromEntries(Object.keys(domainModeling.rules).map(name =>
+    [name, ["error", { domainPaths }] satisfies EffectRuleEntry],
+  )),
+});
 export const customConfig = defineConfig({
   jsPlugins: [...ddd.jsPlugins],
   rules: {

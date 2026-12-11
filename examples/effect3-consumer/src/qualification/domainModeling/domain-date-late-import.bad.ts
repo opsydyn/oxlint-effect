@@ -1,4 +1,4 @@
-// Deferred Date collection deliberately recognises declarations before import.
+// linteffect/no-new-date-in-domain-logic also checks declarations before imports.
 export const ambient = new Date();
 export const explicit = new Date(0);
 import { Effect } from "effect";

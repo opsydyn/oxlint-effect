@@ -4,7 +4,8 @@
     "applicability": { "3": true, "4": true },
     "qualification": { "3": "qualified", "4": "qualified" },
     "evidence": [
-      "Real Oxlint and both packed consumers: four bare boolean arguments flagged without an Effect import. Named options, named values, and predicates stay clean. Standalone opt-in, no version-dependent behavior."
+      "Real Oxlint and both packed consumers: four bare boolean arguments flagged without an Effect import. Named options, named values, and predicates stay clean. Standalone opt-in, no version-dependent behavior.",
+      "Both packed consumers: five Effect Schema.Literal import forms stay clean; shadowed Schema and unrelated Literal calls still warn."
     ]
   },
   "no-react-state": {
@@ -789,8 +790,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noNewDateInDomainLogic; transitive helpers: noNewDateInDomainLogic, boundaryPathOptionsSchema, getImportSource, isEffectEcosystemImport, isIdentifier, isBoundaryPath, boundaryPathsFor, stringArrayOption, rulePathOptions, defaultBoundaryPaths, pathMatchesPattern, globToRegExp, normalisePath, globSegmentToRegExp",
-      "Q33: 8 warnings plus 2 late-import warnings per major. Ambient/explicit Date construction, callbacks, unused code and shadowed constructors reported; global qualification/aliases/Date() clean gaps. Actual Clock/DateTime under selected TestClock yields 1000/2000 deterministically. Default/custom/replaced/empty boundaries independently verified; no version option added. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noNewDateInDomainLogic; inDomain checks the complete module or explicit domainPaths.",
+      "Q33: 7 warnings plus 2 late-import warnings per major. Ambient/explicit Date construction, callbacks, unused code reported; shadowed constructors clean; global qualification/aliases/Date() clean gaps. Actual Clock/DateTime under selected TestClock yields 1000/2000 deterministically. Default/custom/replaced/empty boundaries independently verified; no version option added.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. Date boundaries still apply."
     ]
   },
   "no-match-effect-branch": {
@@ -1148,7 +1150,7 @@
     "evidence": [
       "Q09: examples/effect{3,4}-consumer/qualification-cases.json; src/qualification/effectComposition/no-public-generic-effect-error.{bad,good}.ts; type-surfaces.contracts.ts.",
       "Five explicit function/callable export forms warn per major; tagged payload repairs/private/non-Effect controls stay clean. Exact report target and runtime UserNotFound/userId verified.",
-      "Installed Effect channel parameter contracts are unchanged. No detector change needed; inferred value and tagged error payloads retained at runtime."
+      "Installed Effect channel parameter contracts are unchanged. Direct imported Effect annotations use the same binding checks as the DDD rules; inferred value and tagged error payloads retained at runtime."
     ]
   },
   "no-early-catchall-null": {
@@ -1196,7 +1198,8 @@
     },
     "evidence": [
       "Q02: examples/effect{3,4}-consumer/qualification-cases.json; src/qualification/errorModeling/no-expected-state-as-error.{bad,good}.ts; domain-errors.contracts.ts.",
-      "Four literal expected states reported; Option absence/presence and Either (v3)/Result (v4) data controls typecheck and execute. Legacy advice retained; v4 advice corrected."
+      "Four literal expected states reported; Option absence/presence and Either (v3)/Result (v4) data controls typecheck and execute. Legacy advice retained; v4 advice corrected.",
+      "Both packed consumers: namespaced Effect.fail before imports warns, a shadowed receiver stays clean."
     ]
   },
   "no-exception-domain-error": {
@@ -1226,8 +1229,8 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noEffectFailErrorMessage; transitive helpers: noEffectFailErrorMessage, getImportSource, isEffectEcosystemImport, isEffectFailFromErrorMessage, isEffectMemberCallNamed, isEffectMemberCall, isIdentifier, isStringifiedErrorMessage, isErrorMessageReference, isErrorLikeIdentifier, firstArgument",
-      "Packed Effect 3.21.4 and 4.0.0 consumers: sourceError.message failures (two diagnostics), typed error and success clean controls; bun run test:effect-versions. Scope: direct Effect.fail member calls and error-like identifier names; no claim of all detector variants or inferred types."
+      "src/index.ts: createFailureRule, isEffectExport, isStringifiedErrorMessage.",
+      "Packed Effect 3.21.4 and 4.0.0 consumers: sourceError.message failures (two diagnostics), typed error and success clean controls; bun run test:effect-versions. Scope: direct Effect.fail calls including imported aliases and error-like identifier names; no claim of all detector variants or inferred types."
     ]
   },
   "no-catchall-generic-rethrow": {
@@ -1293,7 +1296,8 @@
       "Q01: unchanged public Effect error-channel syntax. src/index.ts: exportedEffectErrorTargets / createPublicEffectErrorChannelRule; Effect<A,E,R> and Data.TaggedError audited against pinned Effect 3.21.4 / 4.0.0.",
       "examples/effect3-consumer/src/qualification/errorModeling/no-error-as-public-effect-error.bad.ts and .good.ts; matching Effect 4 consumer; five literal warnings per major: named/default functions, arrow export, typed callable, function expression. Private and non-Effect controls clean.",
       "qualification-cases.json; scripts/verify-effect-version-consumers.ts; contracts.ts preserves tag/payload and catchTag recovery; public-errors.types.ts rejects generic Error as a tagged public contract.",
-      "tests/plugin.test.ts: Effect qualification Q01; docs/superpowers/reports/2026-10-01-effect4-complete-qualification.md. Scope: explicit Effect.Effect annotations and supported direct export forms; not inferred or re-exported contracts."
+      "tests/plugin.test.ts: Effect qualification Q01; docs/superpowers/reports/2026-10-01-effect4-complete-qualification.md. Scope: explicit Effect.Effect annotations and supported direct export forms; not inferred or re-exported contracts.",
+      "Both packed consumers: examples/shared/ddd-foundations/domain/bindings covers explicit aliased, subpath and package-namespace types before imports, and a local namespace control."
     ]
   },
   "no-unknown-public-error-channel": {
@@ -1310,7 +1314,8 @@
       "Q01: unchanged public Effect error-channel syntax. src/index.ts: exportedEffectErrorTargets / createPublicEffectErrorChannelRule; Effect<A,E,R> and Data.TaggedError audited against pinned Effect 3.21.4 / 4.0.0.",
       "examples/effect3-consumer/src/qualification/errorModeling/no-unknown-public-error-channel.bad.ts and .good.ts; matching Effect 4 consumer; five literal warnings per major: named/default functions, arrow export, typed callable, function expression. Private and non-Effect controls clean.",
       "qualification-cases.json; scripts/verify-effect-version-consumers.ts; contracts.ts preserves tag/payload and catchTag recovery; public-errors.types.ts rejects generic Error as a tagged public contract.",
-      "tests/plugin.test.ts: Effect qualification Q01; docs/superpowers/reports/2026-10-01-effect4-complete-qualification.md. Scope: explicit Effect.Effect annotations and supported direct export forms; not inferred or re-exported contracts."
+      "tests/plugin.test.ts: Effect qualification Q01; docs/superpowers/reports/2026-10-01-effect4-complete-qualification.md. Scope: explicit Effect.Effect annotations and supported direct export forms; not inferred or re-exported contracts.",
+      "Both packed consumers: examples/shared/ddd-foundations/domain/bindings covers explicit aliased, subpath and package-namespace types before imports, and a local namespace control."
     ]
   },
   "no-mixed-effect-error-shapes": {
@@ -1327,7 +1332,8 @@
       "Q01: unchanged public Effect error-channel syntax. src/index.ts: exportedEffectErrorTargets / createPublicEffectErrorChannelRule; Effect<A,E,R> and Data.TaggedError audited against pinned Effect 3.21.4 / 4.0.0.",
       "examples/effect3-consumer/src/qualification/errorModeling/no-mixed-effect-error-shapes.bad.ts and .good.ts; matching Effect 4 consumer; five literal warnings per major: named/default functions, arrow export, typed callable, function expression. Private and non-Effect controls clean.",
       "qualification-cases.json; scripts/verify-effect-version-consumers.ts; contracts.ts preserves tag/payload and catchTag recovery; public-errors.types.ts rejects generic Error as a tagged public contract.",
-      "tests/plugin.test.ts: Effect qualification Q01; docs/superpowers/reports/2026-10-01-effect4-complete-qualification.md. Scope: explicit Effect.Effect annotations and supported direct export forms; not inferred or re-exported contracts."
+      "tests/plugin.test.ts: Effect qualification Q01; docs/superpowers/reports/2026-10-01-effect4-complete-qualification.md. Scope: explicit Effect.Effect annotations and supported direct export forms; not inferred or re-exported contracts.",
+      "Both packed consumers: examples/shared/ddd-foundations/domain/bindings covers explicit aliased, subpath and package-namespace types before imports, and a local namespace control."
     ]
   },
   "no-model-overlay-cast": {
@@ -1432,8 +1438,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noRawDomainIdAlias; transitive helpers: noRawDomainIdAlias, getImportSource, isEffectEcosystemImport, isRawDomainIdAlias, isIdentifier",
-      "Q30: 4 direct primitive Id/ID alias warnings per major. Actual selected Schema brands plus nonempty validation reject swapped brands/raw IDs at compile time and invalid inputs at runtime, preserving string wire values. Union/indirect aliases and late/no imports remain clean gaps. Unchanged detector. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noRawDomainIdAlias; inDomain checks the complete module or explicit domainPaths.",
+      "Q30: 4 direct primitive Id/ID alias warnings per major. Actual selected Schema brands plus nonempty validation reject swapped brands/raw IDs at compile time and invalid inputs at runtime, preserving string wire values. Union and indirect aliases remain clean gaps.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-boolean-domain-flag": {
@@ -1447,8 +1454,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noBooleanDomainFlag; transitive helpers: noBooleanDomainFlag, functionBooleanDomainFlagParameters, isBooleanDomainFlagParameter, isIdentifier, isBooleanTypeAnnotation, getImportSource, isEffectEcosystemImport",
-      "Q30: 10 warnings per major across every recognised prefix, function/arrow/expression and multiple parameters. Explicit commands preserve identity and notification intent; compiler rejects boolean commands. Defaults/destructuring/aliases remain clean gaps. Unchanged detector. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noBooleanDomainFlag; inDomain checks the complete module or explicit domainPaths.",
+      "Q30: 10 warnings per major across every recognised prefix, function/arrow/expression and multiple parameters. Explicit commands preserve identity and notification intent; compiler rejects boolean commands. Defaults/destructuring/aliases remain clean gaps.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-magic-domain-string": {
@@ -1462,8 +1470,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noMagicDomainString; transitive helpers: noMagicDomainString, getImportSource, isEffectEcosystemImport, isStringLiteralComparison, isStringLiteral, isTypeofBooleanCheck",
-      "Q30: 8 warnings per major across equality operators, reversed literal, ordinary strings, valid tags and typeof-string. Only exact typeof-boolean excluded. Schema literal vocabulary and exhaustive Match preserve 42/0 and reject unknown status. Hidden vocabulary/import-order gaps retained. Unchanged detector. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noMagicDomainString; inDomain checks the complete module or explicit domainPaths.",
+      "Q30: 6 warnings per major across equality operators, reversed literal and ordinary strings. Static _tag and typeof guards stay clean. Schema literal vocabulary and exhaustive Match preserve 42/0 and reject unknown status. Named vocabulary remains clean.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-raw-domain-primitive-params": {
@@ -1477,8 +1486,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noRawDomainPrimitiveParams; transitive helpers: noRawDomainPrimitiveParams, hasPrimitiveHeavyDomainParameters, primitiveDomainParameters, isIdentifier, isStringOrNumberTypeAnnotation, unwrapTypeAnnotation, getImportSource, isEffectEcosystemImport",
-      "Q31: 4 warnings per major across function/arrow/expression and >=3 matched directly primitive parameters. Named Schema commands use branded IDs and finite positive amounts; raw IDs/amounts rejected by compiler, invalid values fail, encoded values and command identity preserved. Two parameters, unrelated names, aliases and object input remain clean gaps. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noRawDomainPrimitiveParams; inDomain checks the complete module or explicit domainPaths.",
+      "Q31: 4 warnings per major across function/arrow/expression and >=3 matched directly primitive parameters. Named Schema commands use branded IDs and finite positive amounts; raw IDs/amounts rejected by compiler, invalid values fail, encoded values and command identity preserved. Two parameters, unrelated names, aliases and object input remain clean gaps.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-raw-time-domain-field": {
@@ -1492,8 +1502,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noRawTimeDomainField; transitive helpers: noRawTimeDomainField, rawTimeDomainFields, typeMembers, isRawTimeDomainField, getPropertyName, isIdentifier, isRawTimeFieldName, isStringOrNumberTypeAnnotation, unwrapTypeAnnotation, isDateTypeAnnotation, getImportSource, isEffectEcosystemImport",
-      "Q31: 15 warnings per major across all 13 recognised names, interface/literal/optional fields. Typed DateTime.Utc/Duration repair round-trips integer epoch milliseconds and 1500 ms/1.5 seconds; fractional/out-of-range/non-finite timestamps and negative/string durations fail at Schema boundary. Compiler rejects swapped time types. Aliases/unions/renaming remain gaps. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noRawTimeDomainField; inDomain checks the complete module or explicit domainPaths.",
+      "Q31: 15 warnings per major across all 13 recognised names, interface/literal/optional fields. Typed DateTime.Utc/Duration repair round-trips integer epoch milliseconds and 1500 ms/1.5 seconds; fractional/out-of-range/non-finite timestamps and negative/string durations fail at Schema boundary. Compiler rejects swapped time types. Aliases/unions/renaming remain gaps.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-hidden-effect-execution": {
@@ -1582,8 +1593,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noOverloadedOptionsObject; transitive helpers: noOverloadedOptionsObject, overloadedOptionsParameters, isOverloadedOptionsParameter, isIdentifier, isAnyOrObjectTypeAnnotation, unwrapTypeAnnotation, getImportSource, isEffectEcosystemImport",
-      "Q31: 5 warnings per major for opts/options/config any/object in function forms and multiple parameters. Actual unknown-input Schema decoding creates timestamp/duration domain values and rejects missing/invalid options. Unknown alone, aliases/defaults and other names are clean but not validation proof. Import-order/no-import gaps retained. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noOverloadedOptionsObject; inDomain checks the complete module or explicit domainPaths.",
+      "Q31: 5 warnings per major for opts/options/config any/object in function forms and multiple parameters. Actual unknown-input Schema decoding creates timestamp/duration domain values and rejects missing/invalid options. Unknown alone, aliases/defaults and other names are clean but not validation proof.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-domain-logic-in-conditional": {
@@ -1597,8 +1609,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noDomainLogicInConditional; transitive helpers: noDomainLogicInConditional, getImportSource, isEffectEcosystemImport, isDomainLogicConditional, comparisonCount, comparisonOperators",
-      "Q32: 5 warnings per major; three-comparison threshold, nested four-clause multiplicity and named/non-domain predicates covered. Naming alone still warns; Predicate.every of individual named checks is the working repair. Runtime preserves valid eligibility and rejects negative/unfunded/unverified controls. Opaque booleans, late/no imports clean. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noDomainLogicInConditional; inDomain checks the complete module or explicit domainPaths.",
+      "Q32: 5 warnings per major; three-comparison threshold, nested four-clause multiplicity and named/non-domain predicates covered. Naming alone still warns; Predicate.every of individual named checks is the working repair. Runtime preserves valid eligibility and rejects negative/unfunded/unverified controls. Opaque booleans stay clean.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-implicit-state-machine-object": {
@@ -1612,8 +1625,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noImplicitStateMachineObject; transitive helpers: noImplicitStateMachineObject, getImportSource, isEffectEcosystemImport, isImplicitStateMachineObject, collectStateFlagMembers, stateFlagMember, isIdentifier",
-      "Q32: 4 warnings per major for distinct same-object recognised flags with nested multiplicity. Schema tagged union plus exhaustive Match transition preserves IDs, terminal identity/idempotence; contradictory flags fail and missing receipt rejected by compiler. Computed/different-object/repeated/aliased flags stay documented controls. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noImplicitStateMachineObject; inDomain checks the complete module or explicit domainPaths.",
+      "Q32: 4 warnings per major for distinct same-object recognised flags with nested multiplicity. Schema tagged union plus exhaustive Match transition preserves IDs, terminal identity/idempotence; contradictory flags fail and missing receipt rejected by compiler. Computed/different-object/repeated/aliased flags stay documented controls.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-adhoc-domain-error": {
@@ -1627,8 +1641,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noAdhocDomainError; transitive helpers: noAdhocDomainError, getImportSource, isEffectEcosystemImport, isAdhocEffectFail, isEffectMemberCallNamed, isEffectMemberCall, isIdentifier, isStringLiteral, firstArgument, isThrowNewStringError",
-      "Q32: 4 warnings per major for literal fail and thrown new Error forms. Actual Data.TaggedError carries ID/reason/original cause, catchTag preserves original instance and context, unrecovered error stays failure. Compiler requires context; stored/template/dynamic and late/no-import syntax remain gaps. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noAdhocDomainError; inDomain checks the complete module or explicit domainPaths.",
+      "Q32: 4 warnings per major for literal fail and thrown new Error forms. Actual Data.TaggedError carries ID/reason/original cause, catchTag preserves original instance and context, unrecovered error stays failure. Compiler requires context; stored/template/dynamic forms remain gaps.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major. Three aliased failures; local receivers and shadowed Error stay clean."
     ]
   },
   "no-domain-meaning-by-folder-only": {
@@ -1642,8 +1657,9 @@
       "4": "qualified"
     },
     "evidence": [
-      "src/index.ts: noDomainMeaningByFolderOnly; transitive helpers: noDomainMeaningByFolderOnly, getImportSource, isEffectEcosystemImport, isContextEncodedDomainFunction, isIdentifier, hasRawDomainIdParameter, isStringOrNumberTypeAnnotation, unwrapTypeAnnotation",
-      "Q33: 7 warnings per major across context-name patterns/direct ID forms. Rule checks declaration names, not folder semantics; arrow/alternate names remain clean gaps. Real own-major Context Tag/Service and explicit Layer use branded Admin command, reject Public context at compiler/runtime and preserve ID. Import-order policy retained. Final 30 KB gate pending: 649 bytes over."
+      "src/index.ts: noDomainMeaningByFolderOnly; inDomain checks the complete module or explicit domainPaths.",
+      "Q33: 7 warnings per major across context-name patterns/direct ID forms. Rule checks declaration names, not folder semantics; arrow/alternate names remain clean gaps. Real own-major Context Tag/Service and explicit Layer use branded Admin command, reject Public context at compiler/runtime and preserve ID.",
+      "Both packed consumers: one import-free finding under domainPaths, none on the excluded transport control. One additional late-import finding per major."
     ]
   },
   "no-effect-as": {

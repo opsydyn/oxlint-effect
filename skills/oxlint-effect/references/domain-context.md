@@ -33,9 +33,10 @@ between checking a policy and writing data.
 
 ## Time Ownership
 
-`linteffect/no-new-date-in-domain-logic` reports Date construction outside its
-configured boundaries in Effect-importing files, including conversion of a
-supplied timestamp. Determine whether the code reads time or converts a value
+`linteffect/no-new-date-in-domain-logic` reports global Date construction outside its
+configured boundaries in Effect-importing files (or explicit `domainPaths`),
+including conversion of a supplied timestamp. Determine whether the code
+reads time or converts a value
 before selecting a repair. Do not enable boundary exemptions merely to hide a
 domain clock read.
 

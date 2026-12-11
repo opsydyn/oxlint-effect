@@ -308,7 +308,10 @@ See the [optional packed-consumer check](examples/type-aware-consumer/README.md#
 Enable it with `"linteffect/no-positional-boolean-literal": "warn"` in
 your Oxlint `rules` after registering the plugin. It works in JavaScript and
 TypeScript without an Effect import. It is included in both majors'
-`allRules`, but not in `recommended`, `typeAware`, or `ddd`. It does not resolve
+`allRules`, but not in `recommended`, `typeAware`, or `ddd`. After 2.6.0, direct
+Effect `Schema.Literal(true)` and `Schema.Literal(false)` calls are exempt:
+they describe data, not a behavior switch. The exemption follows imports,
+including aliases, but not a local function named `Literal`. The rule does not resolve
 variables, assertions, spread arguments, or other expressions. There is no
 autofix. See the [annotated example](examples/shared/boolean-blindness/positional.bad.ts)
 and [clean alternatives](examples/shared/boolean-blindness/positional.good.ts).
@@ -397,6 +400,8 @@ export default defineConfig({
   rules: ddd.rules,
 });
 ```
+
+For pure TypeScript models without imports, see [scoping domain rules](#domain-modeling).
 
 Named group presets:
 
@@ -633,7 +638,7 @@ does not extend resource lifetime.
 | `linteffect/no-node-fs-in-effect-code` | `fs`, `node:fs`, `fs/promises`, and `node:fs/promises` imports and module-scope `require()` calls in Effect modules. | Effect code should stay portable and move Node filesystem access behind a platform boundary. |
 | `linteffect/no-json-parse-without-schema` | `JSON.parse(...)` in Effect modules without an explicit Effect Schema import. | External JSON must be decoded through a schema at the boundary rather than trusted as an unvalidated value. |
 | `linteffect/no-date-now-in-effect` | `Date.now()` within supported Effect construction boundaries. | Time should be supplied through Effect's Clock services so workflows remain deterministic and testable. |
-| `linteffect/no-new-date-in-domain-logic` | `new Date(...)` in Effect-importing modules outside configured runtime boundaries. | Domain code should receive time through Clock or a modeled input rather than constructing a wall-clock value directly. |
+| `linteffect/no-new-date-in-domain-logic` | Global `new Date(...)` in domain scope outside configured runtime boundaries. | Domain code should receive time through Clock or a modeled input rather than constructing a wall-clock value directly. |
 | `linteffect/no-node-platform-in-shared-code` | Node built-in imports, including `node:*` and bare built-in module names, outside configured boundary paths. | Shared modules should remain portable and obtain platform capabilities through services or explicit application boundaries. |
 | `linteffect/no-process-env-direct-read` | Direct and computed `process.env` reads outside configured boundary and configuration paths. | Environment values should be decoded once in a configuration service or Layer rather than read as ambient state. |
 | `linteffect/no-hidden-effect-execution` | Direct `Effect.run*` calls in Effect modules outside configured boundary paths. | Reusable code should return Effects and leave runtime execution ownership at an application boundary. |
@@ -968,11 +973,42 @@ not currently expose it; it is not part of the v1 export surface.
 
 ### Domain Modeling
 
+**Next minor after 2.6.0.** By default, the 11 `domainModeling` rules check
+files importing `effect`, an `effect/*` subpath or `@effect-atom/atom-react`,
+even when the import follows a declaration. To check import-free models and
+exclude transport DTOs, set `domainPaths` on the rules you want to scope:
+
+```ts
+import { defineConfig } from "oxlint";
+import { domainModeling, type EffectRuleEntry } from "@opsydyn/oxlint-effect";
+
+const domainPaths = ["**/domain/**", "packages/orders/model/**"];
+export default defineConfig({
+  jsPlugins: [...domainModeling.jsPlugins],
+  rules: Object.fromEntries(Object.keys(domainModeling.rules).map(name =>
+    [name, ["error", { domainPaths }] satisfies EffectRuleEntry],
+  )),
+});
+```
+
+For Effect 3 use `effect3.domainModeling`. The list **replaces** the import
+gate per rule: `[]` matches nothing, `*` matches within a path segment, and
+`**` spans directories. `boundaryPaths` still excludes runtime files from
+`no-new-date-in-domain-logic`. Combine `domainPaths` and `schemaFlagPairs` in
+the same options object when configuring lifecycle flags.
+
+The other half of `ddd`, `errorModeling`, does not take `domainPaths`. Use
+Oxlint file overrides to limit those checks, or spread `errorModeling.rules`
+alongside the scoped rules to keep them project-wide. The standalone
+positional boolean rule is still opt-in. Compare the [import-free failures](examples/shared/ddd-foundations/domain/orders.bad.ts),
+[typed model](examples/shared/ddd-foundations/domain/orders.good.ts) and
+[transport control](examples/shared/ddd-foundations/transport/orders.good.ts).
+
 | Rule | Catches | Why |
 | --- | --- | --- |
 | `linteffect/no-raw-domain-id-alias` | `type UserId = string` and similar raw ID aliases. | Branded IDs prevent swapped identifiers across boundaries. |
 | `linteffect/no-boolean-domain-flag` | Boolean behavior flags such as `shouldNotifyCustomer`. | Replaces hidden modes with commands, tagged unions, or explicit functions. |
-| `linteffect/no-magic-domain-string` | Raw string comparisons such as `status === "approved"`. | Makes domain vocabularies typed and exhaustive. |
+| `linteffect/no-magic-domain-string` | Raw string comparisons such as `status === "approved"`. Excludes `typeof` and static `_tag` checks in either order. | Keeps status vocabulary explicit without penalizing type guards. |
 | `linteffect/no-raw-domain-primitive-params` | Domain-looking functions with several raw string/number params. | Introduces branded values or command objects for meaningful inputs. |
 | `linteffect/no-raw-time-domain-field` | Time-looking fields typed as `number` or `Date`. | Models durations and clock boundaries explicitly. |
 | `linteffect/no-overloaded-options-object` | `opts`, `options`, or `config` typed as `any` or `object`. | Uses Schema decoding or named config models instead of loose bags. |
@@ -980,6 +1016,15 @@ not currently expose it; it is not part of the v1 export surface.
 | `linteffect/no-implicit-state-machine-object` | Multiple lifecycle flags combined in a condition. Opt in to checking configured boolean pairs in `Schema.Struct` declarations. | Models impossible states away with tagged unions. |
 | `linteffect/no-adhoc-domain-error` | `Effect.fail("...")` and `throw new Error("...")` in domain code. | Uses structured tagged errors for recovery and observability. |
 | `linteffect/no-domain-meaning-by-folder-only` | Admin/public/internal meaning encoded only in names around raw IDs. | Represents context in types, commands, policies, or services. |
+| `linteffect/no-new-date-in-domain-logic` | Global `new Date(...)` outside runtime boundaries, not a shadowed constructor. | Makes time an explicit input. |
+
+The direct failure checks (`no-adhoc-domain-error`, `no-expected-state-as-error`,
+`no-effect-fail-error-message`) and public Effect return-channel checks follow
+named aliases, namespaces, and direct `effect/Effect` imports. Type-only imports
+count for annotations, not runtime calls. A local object named `Effect` is not
+the library. These checks do not follow re-exports, assigned aliases, or
+inferred return types. See [binding failures](examples/shared/ddd-foundations/domain/bindings.bad.ts)
+and [clean controls](examples/shared/ddd-foundations/domain/bindings.good.ts).
 
 Configure pairs when the domain says those flags describe the same lifecycle.
 

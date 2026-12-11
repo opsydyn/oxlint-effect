@@ -2052,16 +2052,19 @@
       "compiler rejects swapped brands, raw IDs and invalid commands/status"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-raw-domain-id-alias.bad.ts"
+      "src/qualification/domainModeling/no-raw-domain-id-alias.bad.ts",
+      "src/qualification/domainModeling/domain-vocabulary-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-raw-domain-id-alias.good.ts",
-      "src/qualification/domainModeling/domain-vocabulary-no-import.good.ts",
-      "src/qualification/domainModeling/domain-vocabulary-late-import.good.ts"
+      "src/qualification/domainModeling/domain-vocabulary-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-raw-domain-id-alias.bad.ts": {
         "linteffect/no-raw-domain-id-alias": 4
+      },
+      "src/qualification/domainModeling/domain-vocabulary-late-import.bad.ts": {
+        "linteffect/no-raw-domain-id-alias": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-vocabulary.contracts.ts"
@@ -2078,16 +2081,19 @@
       "compiler rejects swapped brands, raw IDs and invalid commands/status"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-boolean-domain-flag.bad.ts"
+      "src/qualification/domainModeling/no-boolean-domain-flag.bad.ts",
+      "src/qualification/domainModeling/domain-vocabulary-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-boolean-domain-flag.good.ts",
-      "src/qualification/domainModeling/domain-vocabulary-no-import.good.ts",
-      "src/qualification/domainModeling/domain-vocabulary-late-import.good.ts"
+      "src/qualification/domainModeling/domain-vocabulary-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-boolean-domain-flag.bad.ts": {
         "linteffect/no-boolean-domain-flag": 10
+      },
+      "src/qualification/domainModeling/domain-vocabulary-late-import.bad.ts": {
+        "linteffect/no-boolean-domain-flag": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-vocabulary.contracts.ts"
@@ -2099,21 +2105,24 @@
     "variants": [
       "direct primitive aliases and validated branded IDs",
       "all boolean prefixes, function forms and alias/default/destructure gaps",
-      "four equality operators, reversed literal and typeof exclusion",
+      "four equality operators and reversed literals; typeof and _tag guards stay clean",
       "actual selected-major Schema and Match repairs, wire values and invalid inputs",
       "compiler rejects swapped brands, raw IDs and invalid commands/status"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-magic-domain-string.bad.ts"
+      "src/qualification/domainModeling/no-magic-domain-string.bad.ts",
+      "src/qualification/domainModeling/domain-vocabulary-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-magic-domain-string.good.ts",
-      "src/qualification/domainModeling/domain-vocabulary-no-import.good.ts",
-      "src/qualification/domainModeling/domain-vocabulary-late-import.good.ts"
+      "src/qualification/domainModeling/domain-vocabulary-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-magic-domain-string.bad.ts": {
-        "linteffect/no-magic-domain-string": 8
+        "linteffect/no-magic-domain-string": 6
+      },
+      "src/qualification/domainModeling/domain-vocabulary-late-import.bad.ts": {
+        "linteffect/no-magic-domain-string": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-vocabulary.contracts.ts"
@@ -2125,21 +2134,24 @@
     "variants": [
       "threshold and names, function forms and direct annotations",
       "all timestamp/duration field names, interfaces, literal and optional members",
-      "aliases, unknown, defaults and import-order counterexamples",
+      "aliases, unknown and defaults; declarations checked before imports",
       "own-major Schema command validation and timestamp/duration repairs",
       "compiler rejects raw IDs/amounts and swapped time values; runtime wire unit round trips"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-raw-domain-primitive-params.bad.ts"
+      "src/qualification/domainModeling/no-raw-domain-primitive-params.bad.ts",
+      "src/qualification/domainModeling/domain-command-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-raw-domain-primitive-params.good.ts",
-      "src/qualification/domainModeling/domain-command-no-import.good.ts",
-      "src/qualification/domainModeling/domain-command-late-import.good.ts"
+      "src/qualification/domainModeling/domain-command-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-raw-domain-primitive-params.bad.ts": {
         "linteffect/no-raw-domain-primitive-params": 4
+      },
+      "src/qualification/domainModeling/domain-command-late-import.bad.ts": {
+        "linteffect/no-raw-domain-primitive-params": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-command.contracts.ts"
@@ -2151,21 +2163,24 @@
     "variants": [
       "threshold and names, function forms and direct annotations",
       "all timestamp/duration field names, interfaces, literal and optional members",
-      "aliases, unknown, defaults and import-order counterexamples",
+      "aliases, unknown and defaults; declarations checked before imports",
       "own-major Schema command validation and timestamp/duration repairs",
       "compiler rejects raw IDs/amounts and swapped time values; runtime wire unit round trips"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-raw-time-domain-field.bad.ts"
+      "src/qualification/domainModeling/no-raw-time-domain-field.bad.ts",
+      "src/qualification/domainModeling/domain-command-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-raw-time-domain-field.good.ts",
-      "src/qualification/domainModeling/domain-command-no-import.good.ts",
-      "src/qualification/domainModeling/domain-command-late-import.good.ts"
+      "src/qualification/domainModeling/domain-command-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-raw-time-domain-field.bad.ts": {
         "linteffect/no-raw-time-domain-field": 15
+      },
+      "src/qualification/domainModeling/domain-command-late-import.bad.ts": {
+        "linteffect/no-raw-time-domain-field": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-command.contracts.ts"
@@ -2177,21 +2192,24 @@
     "variants": [
       "threshold and names, function forms and direct annotations",
       "all timestamp/duration field names, interfaces, literal and optional members",
-      "aliases, unknown, defaults and import-order counterexamples",
+      "aliases, unknown and defaults; declarations checked before imports",
       "own-major Schema command validation and timestamp/duration repairs",
       "compiler rejects raw IDs/amounts and swapped time values; runtime wire unit round trips"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-overloaded-options-object.bad.ts"
+      "src/qualification/domainModeling/no-overloaded-options-object.bad.ts",
+      "src/qualification/domainModeling/domain-command-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-overloaded-options-object.good.ts",
-      "src/qualification/domainModeling/domain-command-no-import.good.ts",
-      "src/qualification/domainModeling/domain-command-late-import.good.ts"
+      "src/qualification/domainModeling/domain-command-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-overloaded-options-object.bad.ts": {
         "linteffect/no-overloaded-options-object": 5
+      },
+      "src/qualification/domainModeling/domain-command-late-import.bad.ts": {
+        "linteffect/no-overloaded-options-object": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-command.contracts.ts"
@@ -2208,16 +2226,19 @@
       "compiler invalid state/error controls; runtime eligibility/transitions/failure cause identity"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-domain-logic-in-conditional.bad.ts"
+      "src/qualification/domainModeling/no-domain-logic-in-conditional.bad.ts",
+      "src/qualification/domainModeling/domain-lifecycle-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-domain-logic-in-conditional.good.ts",
-      "src/qualification/domainModeling/domain-lifecycle-no-import.good.ts",
-      "src/qualification/domainModeling/domain-lifecycle-late-import.good.ts"
+      "src/qualification/domainModeling/domain-lifecycle-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-domain-logic-in-conditional.bad.ts": {
         "linteffect/no-domain-logic-in-conditional": 5
+      },
+      "src/qualification/domainModeling/domain-lifecycle-late-import.bad.ts": {
+        "linteffect/no-domain-logic-in-conditional": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-lifecycle.contracts.ts"
@@ -2234,16 +2255,19 @@
       "compiler invalid state/error controls; runtime eligibility/transitions/failure cause identity"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-implicit-state-machine-object.bad.ts"
+      "src/qualification/domainModeling/no-implicit-state-machine-object.bad.ts",
+      "src/qualification/domainModeling/domain-lifecycle-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-implicit-state-machine-object.good.ts",
-      "src/qualification/domainModeling/domain-lifecycle-no-import.good.ts",
-      "src/qualification/domainModeling/domain-lifecycle-late-import.good.ts"
+      "src/qualification/domainModeling/domain-lifecycle-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-implicit-state-machine-object.bad.ts": {
         "linteffect/no-implicit-state-machine-object": 4
+      },
+      "src/qualification/domainModeling/domain-lifecycle-late-import.bad.ts": {
+        "linteffect/no-implicit-state-machine-object": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-lifecycle.contracts.ts"
@@ -2260,16 +2284,19 @@
       "compiler invalid state/error controls; runtime eligibility/transitions/failure cause identity"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-adhoc-domain-error.bad.ts"
+      "src/qualification/domainModeling/no-adhoc-domain-error.bad.ts",
+      "src/qualification/domainModeling/domain-lifecycle-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-adhoc-domain-error.good.ts",
-      "src/qualification/domainModeling/domain-lifecycle-no-import.good.ts",
-      "src/qualification/domainModeling/domain-lifecycle-late-import.good.ts"
+      "src/qualification/domainModeling/domain-lifecycle-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-adhoc-domain-error.bad.ts": {
         "linteffect/no-adhoc-domain-error": 4
+      },
+      "src/qualification/domainModeling/domain-lifecycle-late-import.bad.ts": {
+        "linteffect/no-adhoc-domain-error": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-lifecycle.contracts.ts"
@@ -2281,21 +2308,24 @@
     "variants": [
       "all context name patterns and direct ID forms versus declaration/alias gaps",
       "ambient, explicit, callback, unused and shadowed Date constructions",
-      "deferred Date import gating and custom/default/replaced/empty boundary options",
+      "order-independent Date import gating and custom/default/replaced/empty boundary options",
       "own-major Context service, branded context command and injected TestClock repair",
       "compiler context mismatch controls and runtime 1000/2000 clock values"
     ],
     "bad": [
-      "src/qualification/domainModeling/no-domain-meaning-by-folder-only.bad.ts"
+      "src/qualification/domainModeling/no-domain-meaning-by-folder-only.bad.ts",
+      "src/qualification/domainModeling/domain-context-late-import.bad.ts"
     ],
     "good": [
       "src/qualification/domainModeling/no-domain-meaning-by-folder-only.good.ts",
-      "src/qualification/domainModeling/domain-context-no-import.good.ts",
-      "src/qualification/domainModeling/domain-context-late-import.good.ts"
+      "src/qualification/domainModeling/domain-context-no-import.good.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-domain-meaning-by-folder-only.bad.ts": {
         "linteffect/no-domain-meaning-by-folder-only": 7
+      },
+      "src/qualification/domainModeling/domain-context-late-import.bad.ts": {
+        "linteffect/no-domain-meaning-by-folder-only": 1
       }
     },
     "runtime": "src/qualification/domainModeling/domain-context.contracts.ts"
@@ -2307,7 +2337,7 @@
     "variants": [
       "all context name patterns and direct ID forms versus declaration/alias gaps",
       "ambient, explicit, callback, unused and shadowed Date constructions",
-      "deferred Date import gating and custom/default/replaced/empty boundary options",
+      "order-independent Date import gating and custom/default/replaced/empty boundary options",
       "own-major Context service, branded context command and injected TestClock repair",
       "compiler context mismatch controls and runtime 1000/2000 clock values"
     ],
@@ -2318,12 +2348,12 @@
     "good": [
       "src/qualification/domainModeling/no-new-date-in-domain-logic.good.ts",
       "src/qualification/domainModeling/domain-context-no-import.good.ts",
-      "src/qualification/domainModeling/domain-context-late-import.good.ts",
+      "src/qualification/domainModeling/domain-context-late-import.bad.ts",
       "src/qualification/domainModeling/main.ts"
     ],
     "expectedByFile": {
       "src/qualification/domainModeling/no-new-date-in-domain-logic.bad.ts": {
-        "linteffect/no-new-date-in-domain-logic": 8
+        "linteffect/no-new-date-in-domain-logic": 7
       },
       "src/qualification/domainModeling/domain-date-late-import.bad.ts": {
         "linteffect/no-new-date-in-domain-logic": 2

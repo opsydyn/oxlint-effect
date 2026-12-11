@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import plugin from "../src/index";
+import plugin, { dddRules } from "../src/index";
 import { versionSensitiveRules } from "../src/effect-version";
 
 type Report = { message: string; node: unknown };
@@ -31,8 +31,22 @@ function runRuleSequence(
     throw new Error(`Rule ${ruleName} is not exported`);
   }
 
+  // The synthetic Effect fixtures model a named import. Real scope and alias
+  // resolution are covered through the CLI, including declarations before imports.
+  const body = visits.map(visit => visit.node);
+  const effectImport = body.find(node => (node as any)?.type === "ImportDeclaration" &&
+    (node as any).source.value === "effect");
+  const effectScope = {
+    ast: { body },
+    getScope: () => ({
+      set: new Map(effectImport ? [["Effect", { defs: [{
+        type: "ImportBinding", node: { type: "ImportSpecifier", imported: identifier("Effect") }, parent: effectImport,
+      }] }]] : []),
+    }),
+  };
   const visitor = rule.create({
-    sourceCode: contextInput.sourceCode,
+    sourceCode: contextInput.sourceCode ?? (`linteffect/${ruleName}` in dddRules ||
+      ruleName === "no-public-generic-effect-error" ? effectScope : undefined),
     filename: contextInput.filename ?? "/repo/src/domain/order.ts",
     options: (versionSensitiveRules as readonly string[]).includes(ruleName)
       ? [{ effectVersion: 3, ...(contextInput.options?.[0] as object ?? {}) }]
@@ -4720,6 +4734,21 @@ describe("linteffect Oxlint plugin", () => {
 
     expect(reports).toHaveLength(1);
     expect(reports[0].message).toContain("avoid raw primitive domain ID aliases");
+  });
+
+  it("uses domain paths instead of imports, including empty and Windows path cases", () => {
+    const alias = { visitorName: "TSTypeAliasDeclaration", node: typeAliasDeclaration(tsStringKeyword(), "UserId") };
+    const withLateImport = [alias, { visitorName: "ImportDeclaration", node: importFrom("effect") }];
+    const rule = "no-raw-domain-id-alias";
+    expect(runRuleSequence(rule, [alias])).toHaveLength(0);
+    expect(runRuleSequence(rule, withLateImport)).toHaveLength(1);
+    expect(runRuleSequence(rule, withLateImport, { options: [{ domainPaths: [] }] })).toHaveLength(0);
+    expect(runRuleSequence(rule, [alias], {
+      filename: "C:\\src\\domain\\order.ts", options: [{ domainPaths: ["src/domain/**/*.ts"] }],
+    })).toHaveLength(1);
+    expect(runRuleSequence("no-new-date-in-domain-logic", [
+      { visitorName: "NewExpression", node: newExpression(identifier("Date")) },
+    ], { options: [{ domainPaths: ["**/domain/**"], boundaryPaths: ["**/domain/order.ts"] }] })).toHaveLength(0);
   });
 
   it("allows non-ID primitive aliases for the domain ID alias rule", () => {

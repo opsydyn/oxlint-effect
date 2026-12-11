@@ -1,8 +1,13 @@
 # Beyond Parity Roadmap
 
-Last updated: 2026-11-30
+Last updated: 2026-12-11
 
 ## Current Status
+
+[17 DDD Enforcement](17-ddd-enforcement/README.md) is the active track.
+Its first three changes cover domain scoping, Effect binding resolution and
+literal precision. The proposed strict preset and eight three-rule groups
+are tracked separately from the completed v1 checklist below.
 
 The original actionable rule campaign and all 52 Effect 4 compatibility batches
 are complete. Version 2.1.0 shipped the Effect.fn, explicit service-contract and
@@ -18,7 +23,7 @@ checks, docs/types/package checks and the unchanged size gate pass. See the
 Version scope: plugin 2.2.0 and later. Publication and hosted verification are
 separate from this local evidence; see the [release notes](https://github.com/opsydyn/oxlint-effect/releases/tag/v2.2.0).
 
-The active follow-up is [15 Selective Anti-Slop Adoption](15-anti-slop-adoption/README.md).
+[15 Selective Anti-Slop Adoption](15-anti-slop-adoption/README.md) followed concurrency accuracy.
 The overlap review covers cause-preserving error narrowing, ambient service
 re-provision and test quality. Slice 1 adds cause-narrowing agent guidance and
 executable review/repair pairs for both majors. Local verification passes: 615

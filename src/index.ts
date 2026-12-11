@@ -1843,10 +1843,7 @@ function hasUnboundedConcurrencyOption(node: unknown, context?: OxlintContext): 
     if (!isIdentifier(key, "concurrency") && key?.value !== "concurrency") continue;
     const value = entry.value as Node | undefined;
     if (isIdentifier(value, "Infinity") && context?.sourceCode?.getScope) {
-      for (let scope: Scope | null = context.sourceCode.getScope(value as unknown as ESTree.Node); scope; scope = scope.upper) {
-        const binding = scope.set.get("Infinity");
-        if (binding) return binding.defs.length === 0;
-      }
+      return !lexicalBinding(value, context)?.defs.length;
     }
     return isIdentifier(value, "Infinity") || value?.value === "unbounded" || value?.value === Infinity;
   }
@@ -2924,54 +2921,19 @@ function serviceEffectOperationWithoutSpan(node: unknown): unknown | undefined {
   return expressions.some((expression) => !containsDirectEffectSpan(expression)) ? node : undefined;
 }
 
-function genericEffectErrorReturnType(node: unknown): unknown | undefined {
-  const target = effectErrorChannelTarget(node);
-  return target && isGenericErrorType(target.errorChannel)
-    ? target.annotation
-    : undefined;
-}
-
 type PublicEffectErrorTarget = {
   readonly annotation: unknown;
   readonly errorChannel: unknown;
 };
 
-function effectErrorChannelTarget(
-  node: unknown,
-  declaredReturnType?: unknown,
-): PublicEffectErrorTarget | undefined {
-  const annotation = returnTypeAnnotation(node) ?? declaredReturnType;
-  if (!isQualifiedTypeReference(annotation, "Effect", "Effect")) {
-    return undefined;
-  }
-
-  const [, errorChannel] = typeArguments(annotation);
-  return errorChannel === undefined ? undefined : { annotation, errorChannel };
-}
-
-function exportedEffectErrorTargets(node: unknown): PublicEffectErrorTarget[] {
-  if (!isObjectValue(node)) {
-    return [];
-  }
-
-  const exportNode = node as Node;
-  if (
-    exportNode.type !== "ExportNamedDeclaration" &&
-    exportNode.type !== "ExportDefaultDeclaration"
-  ) {
-    return [];
-  }
-
-  return exportedFunctionValues(exportNode).flatMap(({ functionNode, declaredReturnType }) => {
-    const target = effectErrorChannelTarget(functionNode, declaredReturnType);
-    return target ? [target] : [];
+function exportedEffectErrorTargets(node: unknown, context: OxlintContext): PublicEffectErrorTarget[] {
+  return exportedFunctionValues(node).flatMap(({ functionNode, declaredReturnType }) => {
+    const annotation = returnTypeAnnotation(functionNode) ?? declaredReturnType;
+    if (!isObjectValue(annotation) || annotation.type !== "TSTypeReference" ||
+        !isEffectExport(context, annotation.typeName, "Effect", "Effect", true)) return [];
+    const [, errorChannel] = typeArguments(annotation);
+    return errorChannel === undefined ? [] : [{ annotation, errorChannel }];
   });
-}
-
-function exportedGenericEffectErrorTarget(node: unknown): unknown | undefined {
-  return exportedEffectErrorTargets(node).find((target) => (
-    isGenericErrorType(target.errorChannel)
-  ))?.annotation;
 }
 
 type ErrorChannelShape = "Error" | "unknown" | "string" | "number" | "boolean";
@@ -3836,21 +3798,7 @@ function isImplicitStateMachineObject(node: unknown): boolean {
 }
 
 function isEffectSchemaMember(context: OxlintContext, node: unknown, name: string): boolean {
-  if (!isObjectValue(node) || node.type !== "MemberExpression" || node.computed ||
-    !isIdentifier(node.property, name) || !isIdentifier(node.object)) return false;
-  for (let scope: Scope | null = context.sourceCode.getScope(node.object as unknown as ESTree.Node); scope; scope = scope.upper) {
-    const binding = scope.set.get(node.object.name);
-    if (!binding) continue;
-    const definition = binding.defs[0];
-    if (binding.defs.length !== 1 || definition?.type !== "ImportBinding") return false;
-    const specifier = definition.node as unknown as Node;
-    const declaration = definition.parent as unknown as Node;
-    if (specifier.importKind === "type" || declaration.importKind === "type") return false;
-    const source = getImportSource(declaration);
-    return (source === "effect" && specifier.type === "ImportSpecifier" && isIdentifier(specifier.imported, "Schema")) ||
-      (source === "effect/Schema" && specifier.type === "ImportNamespaceSpecifier");
-  }
-  return false;
+  return isEffectExport(context, node, "Schema", name);
 }
 
 function configuredBooleanPair(
@@ -3869,10 +3817,6 @@ function configuredBooleanPair(
     else booleans.delete(name);
   }
   return pairs.find(([first, second]) => booleans.has(first) && booleans.has(second));
-}
-
-function isAdhocEffectFail(node: unknown): boolean {
-  return isEffectMemberCallNamed(node, "fail") && isStringLiteral(firstArgument(node));
 }
 
 function isErrorLikeIdentifier(node: unknown): boolean {
@@ -3904,10 +3848,6 @@ function isStringifiedErrorMessage(node: unknown): boolean {
   return expression.type === "TemplateLiteral" && Array.isArray(expression.expressions) && (
     expression.expressions as unknown[]
   ).some((child) => isStringifiedErrorMessage(child));
-}
-
-function isEffectFailFromErrorMessage(node: unknown): boolean {
-  return isEffectMemberCallNamed(node, "fail") && isStringifiedErrorMessage(firstArgument(node));
 }
 
 function isGenericErrorConstruction(node: unknown): boolean {
@@ -3969,13 +3909,7 @@ function causeRetention(node: unknown, originals: ReadonlySet<unknown>, context:
   node = causeExpression(node);
   if (!isObjectValue(node)) return "erased";
   if (originals.has(node)) return "retained";
-  if (isIdentifier(node, "undefined")) {
-    for (let scope: Scope | null = context.sourceCode.getScope(node as unknown as ESTree.Node); scope; scope = scope.upper) {
-      const binding = scope.set.get("undefined");
-      if (binding) return binding.defs.length ? "unknown" : "erased";
-    }
-    return "erased";
-  }
+  if (isIdentifier(node, "undefined")) return lexicalBinding(node, context)?.defs.length ? "unknown" : "erased";
   if (node.type === "Literal" || node.type === "UnaryExpression") return "erased";
   if (node.type === "MemberExpression") {
     let owner: unknown = node;
@@ -4108,10 +4042,7 @@ function earlyCatchAllFallback(node: unknown, version: EffectVersion): unknown |
   return undefined;
 }
 
-function isExpectedDomainStateFailure(node: unknown): boolean {
-  if (!isEffectMemberCallNamed(node, "fail")) return false;
-
-  const argument = firstArgument(node);
+function isExpectedDomainState(argument: unknown): boolean {
   return isStringLiteral(argument) && expectedDomainStateNames.has(String((argument as Node).value));
 }
 
@@ -4136,7 +4067,7 @@ function findDomainExceptionInEffectLogic(node: unknown, version: EffectVersion)
   return findEffectLogicNode(node, version, isDomainExceptionThrow);
 }
 
-function isThrowNewStringError(node: unknown): boolean {
+function isThrowNewStringError(node: unknown, context: OxlintContext): boolean {
   if (!isObjectValue(node) || (node as Node).type !== "ThrowStatement") {
     return false;
   }
@@ -4145,7 +4076,7 @@ function isThrowNewStringError(node: unknown): boolean {
   return (
     isObjectValue(argument) &&
     (argument as Node).type === "NewExpression" &&
-    isIdentifier((argument as Node).callee, "Error") &&
+    isGlobalConstructor(argument.callee, "Error", context) &&
     Array.isArray((argument as Node).arguments) &&
     isStringLiteral(((argument as Node).arguments as unknown[])[0])
   );
@@ -4177,16 +4108,13 @@ function isContextEncodedDomainFunction(node: unknown): boolean {
 }
 
 function isStringLiteralComparison(node: unknown): boolean {
-  if (!isObjectValue(node) || (node as Node).type !== "BinaryExpression") {
-    return false;
-  }
-
-  const binary = node as Node;
-  return (
-    ["==", "===", "!=", "!=="].includes(String(binary.operator)) &&
-    (isStringLiteral(binary.left) || isStringLiteral(binary.right)) &&
-    !isTypeofBooleanCheck(binary)
-  );
+  if (!isObjectValue(node) || node.type !== "BinaryExpression" ||
+      !["==", "===", "!=", "!=="].includes(String(node.operator))) return false;
+  const other = isStringLiteral(node.left) ? node.right : isStringLiteral(node.right) ? node.left : undefined;
+  if (!isObjectValue(other) || (other.type === "UnaryExpression" && other.operator === "typeof")) return false;
+  const member = other.type === "ChainExpression" ? other.expression : other;
+  return !(isObjectValue(member) && member.type === "MemberExpression" &&
+    staticKey(member.property, member.computed) === "_tag");
 }
 
 function report(context: OxlintContext, node: unknown, message: string) {
@@ -5395,16 +5323,34 @@ const noEarlyCatchallNull = defineRule({
   },
 });
 
-const noExpectedStateAsError = createVersionedEffectCallbackRule(
-  (node) => isExpectedDomainStateFailure(node) ? node : undefined,
+function createFailureRule(
+  matches: (argument: unknown) => boolean,
+  message: (version: EffectVersion) => string,
+) {
+  return defineRule({
+    create(context: OxlintContext) {
+      const version = effectVersionFor(context.options);
+      return {
+        CallExpression(node) {
+          if (matches(node.arguments[0]) && isEffectExport(context, node.callee, "Effect", "fail")) {
+            report(context, node, message(version));
+          }
+        },
+      };
+    },
+  });
+}
+
+const noExpectedStateAsError = createFailureRule(
+  isExpectedDomainState,
   (version) => `Rule: model expected domain states as data. Why: failing with NotFound, Missing, Empty, or None overloads the error channel and encourages broad ${version === 3 ? "catchAll" : "catch"} recovery. Fix: return Option, ${version === 3 ? "Either" : "Result"}, or a tagged result for expected state and reserve Effect.fail for exceptional failures.`,
 );
 const noExceptionDomainError = createVersionedEffectCallbackRule(
   findDomainExceptionInEffectLogic,
   () => "Rule: do not use exceptions for domain errors. Why: throw new *Error inside Effect logic bypasses typed failure channels, supervision, and structured recovery. Fix: return Effect.fail with a Data.TaggedError or structured domain error.",
 );
-const noEffectFailErrorMessage = createVersionedEffectCallbackRule(
-  (node) => isEffectFailFromErrorMessage(node) ? node : undefined,
+const noEffectFailErrorMessage = createFailureRule(
+  isStringifiedErrorMessage,
   () => "Rule: preserve structured errors instead of strings. Why: converting error.message to a string loses the original tag, cause, and context. Fix: fail with the error or map it to a structured Data.TaggedError.",
 );
 
@@ -5523,7 +5469,7 @@ const noRenderSideEffects = defineRule({
   },
 });
 
-function uiBinding(node: Node & { name: string }, context: OxlintContext) {
+function lexicalBinding(node: Node & { name: string }, context: OxlintContext) {
   for (let scope: Scope | null = context.sourceCode.getScope(node as unknown as ESTree.Node); scope; scope = scope.upper) {
     const binding = scope.set.get(node.name);
     if (binding) return binding;
@@ -5531,20 +5477,53 @@ function uiBinding(node: Node & { name: string }, context: OxlintContext) {
   return undefined;
 }
 
-function uiKey(node: unknown, computed: unknown): string | undefined {
+function staticKey(node: unknown, computed: unknown): string | undefined {
   return !computed && isIdentifier(node) ? node.name : isObjectValue(node) && isStringLiteral(node) ? node.value as string : undefined;
 }
 
-function uiImport(node: unknown, context: OxlintContext) {
+function importBinding(node: unknown, context: OxlintContext, typePosition = false) {
   if (!isIdentifier(node)) return undefined;
-  const binding = uiBinding(node, context);
+  const binding = lexicalBinding(node, context);
   const def = binding?.defs[0];
   if (binding?.defs.length !== 1 || def?.type !== "ImportBinding") return undefined;
   const specifier = def.node as unknown as Node;
   const declaration = def.parent as unknown as Node;
-  if (specifier.importKind === "type" || declaration.importKind === "type") return undefined;
+  if (!typePosition && (specifier.importKind === "type" || declaration.importKind === "type")) return undefined;
   const imported = specifier.imported as Node | undefined;
   return { source: getImportSource(declaration) ?? "", name: specifier.type === "ImportNamespaceSpecifier" ? "*" : imported?.name ?? imported?.value };
+}
+
+function isGlobalConstructor(node: unknown, name: string, context: OxlintContext): boolean {
+  return isIdentifier(node, name) && !lexicalBinding(node, context)?.defs.length;
+}
+
+// Resolve an export through named, subpath, or package namespace imports only.
+function isEffectExport(
+  context: OxlintContext,
+  node: unknown,
+  module: "Effect" | "Schema",
+  name: string,
+  typePosition = false,
+): boolean {
+  if (!isObjectValue(node)) return false;
+  const subpath = `effect/${module}`;
+  if (isIdentifier(node)) {
+    const direct = importBinding(node, context, typePosition);
+    return direct?.source === subpath && direct.name === name;
+  }
+  const qualified = node.type === "TSQualifiedName";
+  if (!qualified && node.type !== "MemberExpression") return false;
+  if (staticKey(qualified ? node.right : node.property, node.computed) !== name) return false;
+  const owner = qualified ? node.left : node.object;
+  if (!isObjectValue(owner)) return false;
+  if (isIdentifier(owner)) {
+    const binding = importBinding(owner, context, typePosition);
+    return (binding?.source === "effect" && binding.name === module) ||
+      (binding?.source === subpath && binding.name === "*");
+  }
+  if (owner.type !== node.type || staticKey(qualified ? owner.right : owner.property, owner.computed) !== module) return false;
+  const pkg = importBinding(qualified ? owner.left : owner.object, context, typePosition);
+  return pkg?.source === "effect" && pkg.name === "*";
 }
 
 function uiFactoryNamespace(node: unknown, context: OxlintContext): string | undefined {
@@ -5552,7 +5531,7 @@ function uiFactoryNamespace(node: unknown, context: OxlintContext): string | und
   if (node.type === "MemberExpression" && !node.computed && isIdentifier(node.property)) {
     return uiFactoryNamespace(node.object, context) === `package:${node.property.name}` ? node.property.name : undefined;
   }
-  const { source, name } = uiImport(node, context) ?? {};
+  const { source, name } = importBinding(node, context) ?? {};
   const namespace = source === "@effect/ui" ? "Component" : source === "@effect/ui/html" ? "Html" : undefined;
   if (!namespace) return undefined;
   return name === "*" ? `package:${namespace}` : name === namespace ? namespace : undefined;
@@ -5560,7 +5539,7 @@ function uiFactoryNamespace(node: unknown, context: OxlintContext): string | und
 
 function uiDefinition(node: unknown, context: OxlintContext): boolean {
   if (isIdentifier(node)) {
-    const binding = uiBinding(node, context);
+    const binding = lexicalBinding(node, context);
     const def = binding?.defs[0];
     node = binding?.defs.length === 1 && def?.type === "Variable" &&
       def.parent?.type === "VariableDeclaration" && def.parent.kind === "const" &&
@@ -5579,7 +5558,7 @@ function uiFields(node: unknown): Map<string, unknown> {
   if (!isObjectValue(node) || node.type !== "ObjectExpression") return fields;
   // An opaque spread or accessor prevents proving which callback the runtime receives.
   for (const property of node.properties as Node[]) {
-    const key = uiKey(property.key, property.computed);
+    const key = staticKey(property.key, property.computed);
     if (key === undefined || property.kind !== "init") return new Map();
     fields.set(key, property.value);
   }
@@ -5591,14 +5570,14 @@ const uiIoResources = new Set(["document", "localStorage", "sessionStorage"]);
 const uiIoConstructors = new Set(["WebSocket", "XMLHttpRequest", "EventSource"]);
 
 function uiHostWork(node: Node, context: OxlintContext): string | undefined {
-  const global = (value: unknown) => isIdentifier(value) && !uiBinding(value, context)?.defs.length;
+  const global = (value: unknown) => isIdentifier(value) && !lexicalBinding(value, context)?.defs.length;
   const names = node.type === "MemberExpression" ? uiIoResources : node.type === "NewExpression" ? uiIoConstructors : uiIoCalls;
   const target = (node.type === "MemberExpression" ? node : node.callee) as Node;
   if (isIdentifier(target) && names.has(target.name) && global(target)) return target.name;
   if (target.type !== "MemberExpression") return undefined;
   const object = target.object;
   if (node.type === "MemberExpression" && isIdentifier(object) && names.has(object.name) && global(object)) return object.name;
-  const name = uiKey(target.property, target.computed);
+  const name = staticKey(target.property, target.computed);
   return name && names.has(name) && (isIdentifier(object, "window") || isIdentifier(object, "globalThis")) && global(object) ? name : undefined;
 }
 
@@ -5671,8 +5650,8 @@ const effectUiPureCallbackRule = (runtime: boolean) => defineRule({
               while (base?.type === "MemberExpression" || base?.type === "CallExpression") {
                 base = (base.type === "MemberExpression" ? base.object : base.callee) as Node | undefined;
               }
-              const binding = uiBinding(param, context);
-              if (binding && isIdentifier(base) && uiBinding(base, context) === binding) mark(node.arguments[1], "event mapper");
+              const binding = lexicalBinding(param, context);
+              if (binding && isIdentifier(base) && lexicalBinding(base, context) === binding) mark(node.arguments[1], "event mapper");
             }
           }
         }
@@ -5707,16 +5686,16 @@ function uiBoundaryApi(node: Node, context: OxlintContext): string {
     const object = node.object as Node;
     let owner: string | undefined;
     if (object.type === "MemberExpression" && isIdentifier(object.property) && !object.computed) {
-      const imported = uiImport(object.object, context);
+      const imported = importBinding(object.object, context);
       if (imported?.name === "*") owner = fromBarrel(imported.source, object.property.name);
     } else {
-      const imported = uiImport(object, context);
+      const imported = importBinding(object, context);
       if (imported) owner = imported.name === "*" ? subpath(imported.source) :
         typeof imported.name === "string" ? fromBarrel(imported.source, imported.name) : undefined;
     }
     return owner ? `${owner}.${node.property.name}` : "";
   }
-  const imported = uiImport(node, context);
+  const imported = importBinding(node, context);
   const owner = imported && subpath(imported.source);
   return owner && imported?.name !== "*" ? `${owner}.${imported?.name}` : "";
 }
@@ -5726,7 +5705,7 @@ function uiServiceLayer(callee: Node, context: OxlintContext): boolean {
   const object = callee.object as Node;
   let declaration: Node | undefined;
   if (isIdentifier(object)) {
-    const binding = uiBinding(object, context);
+    const binding = lexicalBinding(object, context);
     const def = binding?.defs[0];
     if (binding?.defs.length === 1 && def?.type === "ClassName") declaration = def.node as unknown as Node;
   } else if (object.type === "ThisExpression") {
@@ -5743,7 +5722,7 @@ function uiServiceLayer(callee: Node, context: OxlintContext): boolean {
   const base = declaration?.superClass as Node | undefined;
   if (base?.type !== "CallExpression" || (base.callee as Node).type !== "CallExpression") return false;
   const members = (declaration?.body as Node).body as Node[];
-  if (members.some(member => member.static && [undefined, "toLayer"].includes(uiKey(member.key, member.computed)))) return false;
+  if (members.some(member => member.static && [undefined, "toLayer"].includes(staticKey(member.key, member.computed)))) return false;
   return uiServiceFactory.test(uiBoundaryApi((base.callee as Node).callee as Node, context));
 }
 
@@ -5863,36 +5842,12 @@ const noEffectTypeAlias = defineRule({
 
 const noPublicGenericEffectError = defineRule({
   create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
-
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      ExportNamedDeclaration(node: any) {
-        const target = hasEffectEcosystemImport ? exportedGenericEffectErrorTarget(node) : undefined;
-        if (target) {
-          report(
-            context,
-            target,
-            "Rule: avoid public Effect APIs with generic Error. Why: public services need recoverable, typed error contracts. Fix: expose tagged domain errors instead of Error.",
-          );
-        }
-      },
-      ExportDefaultDeclaration(node: any) {
-        const target = hasEffectEcosystemImport ? exportedGenericEffectErrorTarget(node) : undefined;
-        if (target) {
-          report(
-            context,
-            target,
-            "Rule: avoid public Effect APIs with generic Error. Why: public services need recoverable, typed error contracts. Fix: expose tagged domain errors instead of Error.",
-          );
-        }
-      },
-    };
+    return createPublicEffectErrorChannelRule(
+      context,
+      ({ errorChannel }) => isGenericErrorType(errorChannel),
+      "Rule: avoid public Effect APIs with generic Error. Why: public services need recoverable, typed error contracts. Fix: expose tagged domain errors instead of Error.",
+      true,
+    );
   },
 });
 
@@ -5900,26 +5855,18 @@ function createPublicEffectErrorChannelRule(
   context: OxlintContext,
   matches: (target: PublicEffectErrorTarget) => boolean,
   message: string,
+  firstOnly = false,
 ) {
-  let hasEffectEcosystemImport = false;
-
-  const visitExport = (node: any) => {
-    if (!hasEffectEcosystemImport) return;
-
-    for (const target of exportedEffectErrorTargets(node)) {
+  const visitExport = (node: unknown) => {
+    for (const target of exportedEffectErrorTargets(node, context)) {
       if (matches(target)) {
         report(context, target.annotation, message);
+        if (firstOnly) return;
       }
     }
   };
 
   return {
-    ImportDeclaration(node: any) {
-      const source = getImportSource(node);
-      if (source && isEffectEcosystemImport(source)) {
-        hasEffectEcosystemImport = true;
-      }
-    },
     ExportNamedDeclaration: visitExport,
     ExportDefaultDeclaration: visitExport,
   };
@@ -6076,12 +6023,41 @@ const noStringSentinelConst = defineRule({
   },
 });
 
-const noRawDomainIdAlias = createVersionedEffectCallbackRule(
-  (node) => isRawDomainIdAlias(node) ? node : undefined,
-  (version) => "Rule: avoid raw primitive domain ID aliases. Why: `type UserId = string` does not protect boundaries from swapped IDs. Fix: use Schema branded IDs or a domain constructor that validates and brands the value.",
-  false,
-  false,
+const domainPathOptions = { domainPaths: { type: "array", items: { type: "string" } } } as const;
+
+function inDomain(context: OxlintContext): boolean {
+  const paths = stringArrayOption(rulePathOptions(context), "domainPaths");
+  if (paths) return paths.some(pattern => pathMatchesPattern(context.filename, pattern));
+  return context.sourceCode.ast.body.some(statement =>
+    statement.type === "ImportDeclaration" && isEffectEcosystemImport(statement.source.value));
+}
+
+const domainFunctions = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"];
+
+function createDomainRule(
+  visitors: string[],
+  match: (node: unknown) => boolean | unknown[],
+  message: string,
+) {
+  return defineRule({
+    meta: { schema: [{ type: "object", properties: domainPathOptions, additionalProperties: false }] },
+    create(context: OxlintContext) {
+      if (!inDomain(context)) return {};
+      const check = (node: unknown) => {
+        const result = match(node);
+        if (Array.isArray(result)) {
+          for (const target of result) report(context, target, message);
+        } else if (result) report(context, node, message);
+      };
+      return Object.fromEntries(visitors.map(name => [name, check]));
+    },
+  });
+}
+
+const noRawDomainIdAlias = createDomainRule(
   ["TSTypeAliasDeclaration"],
+  isRawDomainIdAlias,
+  "Rule: avoid raw primitive domain ID aliases. Why: raw IDs are interchangeable. Fix: brand them at a validated boundary.",
 );
 
 const noPositionalBooleanLiteral = defineRule({
@@ -6089,6 +6065,7 @@ const noPositionalBooleanLiteral = defineRule({
     const check = (node: ESTree.CallExpression | ESTree.NewExpression) => {
       for (const arg of node.arguments) {
         if (arg.type === "Literal" && typeof arg.value === "boolean") {
+          if (node.type === "CallExpression" && isEffectSchemaMember(context, node.callee, "Literal")) return;
           report(context, arg, "Avoid positional boolean literals. Use a named option or value, or separate operations for distinct behaviors.");
         }
       }
@@ -6097,84 +6074,29 @@ const noPositionalBooleanLiteral = defineRule({
   },
 });
 
-const noBooleanDomainFlag = defineRule({
-  create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
+const noBooleanDomainFlag = createDomainRule(
+  domainFunctions,
+  functionBooleanDomainFlagParameters,
+  "Rule: avoid boolean behavior flags. Why: flags hide intent. Fix: use a tagged command or separate operations.",
+);
 
-    const checkFunctionParameters = (node: unknown) => {
-      if (!hasEffectEcosystemImport) {
-        return;
-      }
-
-      for (const param of functionBooleanDomainFlagParameters(node)) {
-        report(
-          context,
-          param,
-          "Rule: avoid boolean behavior flags in domain operations. Why: flags like `shouldNotify` hide use cases and create implicit branching. Fix: model intent with a command/tagged union or split the operation into explicit functions.",
-        );
-      }
-    };
-
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      FunctionDeclaration: checkFunctionParameters,
-      FunctionExpression: checkFunctionParameters,
-      ArrowFunctionExpression: checkFunctionParameters,
-    };
-  },
-});
-
-const noMagicDomainString = createVersionedEffectCallbackRule(
-  (node) => isStringLiteralComparison(node) ? node : undefined,
-  (version) => "Rule: avoid magic domain string comparisons. Why: comparing domain state to raw strings scatters status vocabulary and misses exhaustiveness. Fix: use a tagged union, Schema literal union, or Match over a named domain status.",
-  false,
-  false,
+const noMagicDomainString = createDomainRule(
   ["BinaryExpression"],
+  isStringLiteralComparison,
+  "Rule: avoid magic domain string comparisons. Why: scattered strings drift. Fix: use a tagged union or Match on a typed status.",
 );
 
-const noRawDomainPrimitiveParams = createVersionedEffectCallbackRule(
-  (node) => hasPrimitiveHeavyDomainParameters(node) ? node : undefined,
-  (version) => "Rule: avoid primitive-heavy domain parameters. Why: clusters of raw string/number domain values are easy to swap and have no invariant boundary. Fix: introduce branded types or a command/schema object with named validated fields.",
-  false,
-  false,
-  ["FunctionDeclaration","FunctionExpression","ArrowFunctionExpression"],
+const noRawDomainPrimitiveParams = createDomainRule(
+  domainFunctions,
+  hasPrimitiveHeavyDomainParameters,
+  "Rule: avoid primitive-heavy domain parameters. Why: raw values are easy to swap. Fix: use branded types or a named command.",
 );
 
-const noRawTimeDomainField = defineRule({
-  create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
-
-    const checkTypeMembers = (node: unknown) => {
-      if (!hasEffectEcosystemImport) {
-        return;
-      }
-
-      for (const field of rawTimeDomainFields(node)) {
-        report(
-          context,
-          field,
-          "Rule: avoid raw time fields in domain models. Why: number and Date fields hide units, clock ownership, and duration semantics. Fix: model durations with Effect Duration and keep raw timestamps at decode/encode boundaries.",
-        );
-      }
-    };
-
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      TSInterfaceDeclaration: checkTypeMembers,
-      TSTypeLiteral: checkTypeMembers,
-    };
-  },
-});
+const noRawTimeDomainField = createDomainRule(
+  ["TSInterfaceDeclaration", "TSTypeLiteral"],
+  rawTimeDomainFields,
+  "Rule: avoid raw time fields. Why: numbers hide units. Fix: use Duration or DateTime and convert at the boundary.",
+);
 
 const nodeFsImportSources = new Set(["fs", "node:fs", "fs/promises", "node:fs/promises"]);
 
@@ -6481,94 +6403,41 @@ const noDateNowInEffect = defineRule({
 });
 
 const noNewDateInDomainLogic = defineRule({
-  meta: { schema: boundaryPathOptionsSchema },
+  meta: { schema: [{
+    type: "object",
+    properties: { ...domainPathOptions, ...boundaryPathOptionsSchema[0].properties },
+    additionalProperties: false,
+  }] },
   create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
-    const dateConstructions: unknown[] = [];
-
+    if (!inDomain(context) || isBoundaryPath(context)) return {};
     return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) hasEffectEcosystemImport = true;
-      },
-      NewExpression(node: any) {
-        if (isIdentifier(node.callee, "Date")) dateConstructions.push(node);
-      },
-      "Program:exit"() {
-        if (!hasEffectEcosystemImport || isBoundaryPath(context)) return;
-        for (const node of dateConstructions) {
-          report(
-            context,
-            node,
-            "Rule: avoid new Date in Effect domain logic. Why: direct wall-clock construction makes domain behaviour nondeterministic and difficult to test. Fix: obtain time through Effect Clock or model time at the boundary.",
-          );
+      NewExpression(node) {
+        if (isGlobalConstructor(node.callee, "Date", context)) {
+          report(context, node, "Rule: avoid new Date in Effect domain logic. Why: direct construction bypasses the clock. Fix: use Effect Clock or convert at a boundary.");
         }
       },
     };
   },
 });
 
-const noOverloadedOptionsObject = defineRule({
-  create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
+const noOverloadedOptionsObject = createDomainRule(
+  domainFunctions,
+  overloadedOptionsParameters,
+  "Rule: avoid overloaded options objects. Why: loose options hide required fields. Fix: use a typed command or decode with Schema.",
+);
 
-    const checkFunctionParameters = (node: unknown) => {
-      if (!hasEffectEcosystemImport) {
-        return;
-      }
-
-      for (const param of overloadedOptionsParameters(node)) {
-        report(
-          context,
-          param,
-          "Rule: avoid overloaded options objects. Why: `opts`, `options`, and `config` typed as any/object hide required fields and validation. Fix: accept unknown at the boundary and decode with Schema, or use a named typed command/config model.",
-        );
-      }
-    };
-
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      FunctionDeclaration: checkFunctionParameters,
-      FunctionExpression: checkFunctionParameters,
-      ArrowFunctionExpression: checkFunctionParameters,
-    };
-  },
-});
-
-const noDomainLogicInConditional = defineRule({
-  create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
-
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      LogicalExpression(node: any) {
-        if (hasEffectEcosystemImport && isDomainLogicConditional(node)) {
-          report(
-            context,
-            node,
-            "Rule: avoid embedding domain logic in conditionals. Why: multi-clause business rules become hard to test, reuse, and audit. Fix: extract a named domain predicate or validation Effect and call that from the branch.",
-          );
-        }
-      },
-    };
-  },
-});
+const noDomainLogicInConditional = createDomainRule(
+  ["LogicalExpression"],
+  isDomainLogicConditional,
+  "Rule: avoid embedding domain logic in conditionals. Why: inline policies are hard to test. Fix: extract a named predicate.",
+);
 
 const noImplicitStateMachineObject = defineRule({
   meta: {
     schema: [{
       type: "object",
       properties: {
+        ...domainPathOptions,
         schemaFlagPairs: {
           type: "array",
           items: {
@@ -6584,7 +6453,7 @@ const noImplicitStateMachineObject = defineRule({
     }],
   },
   create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
+    if (!inDomain(context)) return {};
     const configuredPairs = rulePathOptions(context).schemaFlagPairs;
     const pairs = Array.isArray(configuredPairs)
       ? configuredPairs.filter((pair): pair is [string, string] =>
@@ -6599,18 +6468,12 @@ const noImplicitStateMachineObject = defineRule({
           report(context, node, `Model lifecycle flags ${pair.join(" and ")} as a tagged union.`);
         }
       },
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
       LogicalExpression(node: any) {
-        if (hasEffectEcosystemImport && isImplicitStateMachineObject(node)) {
+        if (isImplicitStateMachineObject(node)) {
           report(
             context,
             node,
-            "Rule: avoid implicit state machines made from boolean flags. Why: multiple flags on one domain object allow impossible states. Fix: model the lifecycle as a tagged union or Data.TaggedEnum.",
+            "Rule: avoid implicit state machines. Why: flags allow impossible states. Fix: use a tagged union or Data.TaggedEnum.",
           );
         }
       },
@@ -6619,18 +6482,13 @@ const noImplicitStateMachineObject = defineRule({
 });
 
 const noAdhocDomainError = defineRule({
+  meta: { schema: [{ type: "object", properties: domainPathOptions, additionalProperties: false }] },
   create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
+    if (!inDomain(context)) return {};
 
     return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
       CallExpression(node: any) {
-        if (hasEffectEcosystemImport && isAdhocEffectFail(node)) {
+        if (isStringLiteral(node.arguments[0]) && isEffectExport(context, node.callee, "Effect", "fail")) {
           report(
             context,
             node,
@@ -6639,7 +6497,7 @@ const noAdhocDomainError = defineRule({
         }
       },
       ThrowStatement(node: any) {
-        if (hasEffectEcosystemImport && isThrowNewStringError(node)) {
+        if (isThrowNewStringError(node, context)) {
           report(
             context,
             node,
@@ -6651,29 +6509,11 @@ const noAdhocDomainError = defineRule({
   },
 });
 
-const noDomainMeaningByFolderOnly = defineRule({
-  create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
-
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      FunctionDeclaration(node: any) {
-        if (hasEffectEcosystemImport && isContextEncodedDomainFunction(node)) {
-          report(
-            context,
-            node,
-            "Rule: avoid domain meaning by folder or context naming alone. Why: admin/public/internal meaning should be represented in types or services, not inferred from helper names. Fix: encode context with branded IDs, commands, policies, or service boundaries.",
-          );
-        }
-      },
-    };
-  },
-});
+const noDomainMeaningByFolderOnly = createDomainRule(
+  ["FunctionDeclaration"],
+  isContextEncodedDomainFunction,
+  "Rule: avoid domain meaning by folder or context naming. Why: names alone cannot enforce access. Fix: encode context in a command, policy or service.",
+);
 
 const noEffectAs = defineRule({
   create(context: OxlintContext) {
@@ -6963,23 +6803,10 @@ function concurrencyApi(node: unknown, context: OxlintContext): string | undefin
   }
   if (!isIdentifier(node)) return undefined;
   if (!context.sourceCode?.getScope) return node.name === "Effect" || node.name === "pipe" ? node.name : undefined;
-  for (let scope: Scope | null = context.sourceCode.getScope(node as unknown as ESTree.Node); scope; scope = scope.upper) {
-    const variable = scope.set.get(node.name);
-    if (!variable) continue;
-    const definition = variable.defs[0];
-    if (variable.defs.length !== 1 || definition?.type !== "ImportBinding") return undefined;
-    const specifier = definition.node as unknown as Node;
-    const declaration = definition.parent as unknown as Node;
-    if (specifier.importKind === "type" || declaration.importKind === "type") return undefined;
-    const source = getImportSource(declaration);
-    if (source !== "effect" && source !== "effect/Effect") return undefined;
-    if (specifier.type === "ImportNamespaceSpecifier") return source === "effect" ? "package" : "Effect";
-    if (specifier.type !== "ImportSpecifier") return undefined;
-    const imported = specifier.imported as Node;
-    const name = imported.name ?? imported.value;
-    return typeof name === "string" && (source === "effect/Effect" || name === "Effect" || name === "pipe") ? name : undefined;
-  }
-  return undefined;
+  const { source, name } = importBinding(node, context) ?? {};
+  if (source !== "effect" && source !== "effect/Effect") return undefined;
+  if (name === "*") return source === "effect" ? "package" : "Effect";
+  return typeof name === "string" && (source === "effect/Effect" || name === "Effect" || name === "pipe") ? name : undefined;
 }
 
 function concurrencyPipe(node: Node, context: OxlintContext): boolean {
@@ -8092,6 +7919,8 @@ export type EffectRuleOptions = {
   effectVersion?: EffectVersion;
   boundaryPaths?: readonly string[];
   configPaths?: readonly string[];
+  domainPaths?: readonly string[];
+  schemaFlagPairs?: readonly (readonly [string, string])[];
 };
 export type EffectRuleEntry = "error" | ["error", EffectRuleOptions];
 

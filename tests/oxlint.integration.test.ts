@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { domainModelingRules } from "../src/index.ts";
 
 const repoRoot = path.resolve(import.meta.dir, "..");
 const fixtureRoot = path.join(repoRoot, "tests", "fixtures", "oxlint");
+const examplesConfig = "../../../examples/oxlint.config.ts";
+const foundations = "../../../examples/shared/ddd-foundations";
 const oxlintBin = path.join(repoRoot, "node_modules", ".bin", "oxlint");
 
 function runOxlint(fileName: string, configFileName = "oxlint.config.ts") {
@@ -27,6 +30,37 @@ function runOxlint(fileName: string, configFileName = "oxlint.config.ts") {
 }
 
 describe("linteffect oxlint integration", () => {
+  it("scopes all domain modeling checks to configured paths without requiring imports", () => {
+    const bad = runOxlint(`${foundations}/domain/orders.bad.ts`, examplesConfig);
+    expect(bad.status).toBe(1);
+    expect([...bad.output.matchAll(/linteffect\(([^)]+)\)/g)].map(match => `linteffect/${match[1]}`).sort())
+      .toEqual(Object.keys(domainModelingRules).sort());
+    expect(runOxlint(`${foundations}/transport/orders.good.ts`, examplesConfig).status).toBe(0);
+    expect(runOxlint(`${foundations}/domain/orders.good.ts`, examplesConfig).status).toBe(0);
+    expect(runOxlint(`${foundations}/domain/orders.bad.ts`).status).toBe(0);
+  });
+
+  it("follows imported Effect calls and public types, excluding shadowed names", () => {
+    const bad = runOxlint(`${foundations}/domain/bindings.bad.ts`, examplesConfig);
+    expect(bad.status).toBe(1);
+    expect([...bad.output.matchAll(/linteffect\(([^)]+)\)/g)].map(match => match[1]).sort()).toEqual([
+      "no-adhoc-domain-error", "no-adhoc-domain-error", "no-adhoc-domain-error",
+      "no-effect-fail-error-message", "no-error-as-public-effect-error", "no-expected-state-as-error",
+      "no-mixed-effect-error-shapes", "no-unknown-public-error-channel",
+    ]);
+    expect(runOxlint(`${foundations}/domain/bindings.good.ts`, examplesConfig).status).toBe(0);
+  });
+
+  it("keeps real Schema literals, discriminants and typeof guards clean without exempting lookalikes", () => {
+    const bad = runOxlint(`${foundations}/domain/vocabulary.bad.ts`, examplesConfig);
+    expect(bad.status).toBe(1);
+    expect([...bad.output.matchAll(/linteffect\(([^)]+)\)/g)].map(match => match[1]).sort()).toEqual([
+      "no-magic-domain-string", "no-magic-domain-string",
+      "no-positional-boolean-literal", "no-positional-boolean-literal",
+    ]);
+    expect(runOxlint(`${foundations}/domain/vocabulary.good.ts`, examplesConfig).status).toBe(0);
+  });
+
   it("reports bare boolean arguments without requiring an Effect import", () => {
     const config = "oxlint.boolean-blindness.config.ts";
     const directory = "../../../examples/shared/boolean-blindness";

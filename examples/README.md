@@ -9,6 +9,17 @@
 - **Legacy:** [npm 1.x consumer](npm-consumer/README.md) and
   [packed Effect 3 consumer](effect3-consumer/README.md).
 - **Type-aware opt-in:** [engine QA](type-aware-consumer/README.md).
+- **DDD foundations (both majors):** [import-free models](shared/ddd-foundations/domain/orders.bad.ts)
+  expect one finding per modeling rule with `domainPaths: ["**/domain/**"]`,
+  none without that option. [Transport DTOs](shared/ddd-foundations/transport/orders.good.ts)
+  are clean only under that scope. [Binding](shared/ddd-foundations/domain/bindings.bad.ts)
+  and [literal](shared/ddd-foundations/domain/vocabulary.bad.ts) cases use `ddd`
+  plus `no-positional-boolean-literal`. Each has a paired `.good.ts` control.
+  Run `bun run test:effect-versions --require-complete` for the packed checks.
+
+From the repository root, run
+`bunx oxlint --config examples/oxlint.config.ts examples/shared/ddd-foundations`.
+Expect 23 intentional errors across the three bad files and none on the controls.
 
 The reference application and skill walkthroughs below are **legacy Effect 3**.
 Use the [current skill corpus](../skills/oxlint-effect/SKILL.md#choose-the-matching-corpus)
