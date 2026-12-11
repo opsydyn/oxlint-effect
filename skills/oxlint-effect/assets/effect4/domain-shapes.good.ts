@@ -23,8 +23,9 @@ export type SessionLease = typeof SessionLease.Type;
 export const decodeSessionLease = Schema.decodeUnknownSync(SessionLease);
 export const encodeSessionLease = Schema.encodeSync(SessionLease);
 
+const PaymentInvoiceId = Schema.String.pipe(Schema.brand("PaymentInvoiceId"));
 export const PaymentIntent = Schema.Struct({
-  invoiceId: Schema.String,
+  invoiceId: PaymentInvoiceId,
   amount: Schema.Number,
   memo: Schema.optionalKey(Schema.UndefinedOr(Schema.String)),
 });

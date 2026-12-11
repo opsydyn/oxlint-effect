@@ -1,4 +1,7 @@
 {
+  "no-domain-brand-assertion": "roadmap/17-ddd-enforcement/README.md",
+  "no-raw-schema-domain-id": "roadmap/17-ddd-enforcement/README.md",
+  "no-primitive-domain-return": "roadmap/17-ddd-enforcement/README.md",
   "no-acquire-without-scoped-release": "roadmap/02-concurrency-safety/README.md",
   "no-adhoc-domain-error": "roadmap/05-domain-modeling/README.md",
   "no-arrow-ladder": "legacy/parity",

@@ -6,8 +6,9 @@ Last updated: 2026-12-11
 
 [17 DDD Enforcement](17-ddd-enforcement/README.md) is the active track.
 Its first three changes cover domain scoping, Effect binding resolution and
-literal precision. The proposed strict preset and eight three-rule groups
-are tracked separately from the completed v1 checklist below.
+literal precision. The opt-in `dddStrict` preset and Domain Integrity are
+implemented locally. Next: Representable States. Seven three-rule groups
+remain, separate from the completed v1 checklist below.
 
 The original actionable rule campaign and all 52 Effect 4 compatibility batches
 are complete. Version 2.1.0 shipped the Effect.fn, explicit service-contract and

@@ -9,6 +9,13 @@
 - **Legacy:** [npm 1.x consumer](npm-consumer/README.md) and
   [packed Effect 3 consumer](effect3-consumer/README.md).
 - **Type-aware opt-in:** [engine QA](type-aware-consumer/README.md).
+- **Strict DDD:** [Effect 4 integrity examples](effect4-consumer/src/qualification/dddStrict)
+  and [legacy Effect 3 examples](effect3-consumer/src/qualification/dddStrict).
+  Each `integrity.bad.ts` produces nine intentional errors: two casts,
+  three schema IDs and four primitive returns. The repaired model and
+  `main.ts` boundary are clean. Run
+  `bunx oxlint --config examples/oxlint.config.ts examples/effect4-consumer/src/qualification/dddStrict`
+  from the repository root; substitute `effect3-consumer` for legacy.
 - **DDD foundations (both majors):** [import-free models](shared/ddd-foundations/domain/orders.bad.ts)
   expect one finding per modeling rule with `domainPaths: ["**/domain/**"]`,
   none without that option. [Transport DTOs](shared/ddd-foundations/transport/orders.good.ts)

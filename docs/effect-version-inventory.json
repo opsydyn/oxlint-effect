@@ -1,4 +1,49 @@
 {
+  "no-domain-brand-assertion": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Casts to Schema-derived types and Brand.Brand intersections; constructors and non-brand assertions stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/integrity.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-raw-schema-domain-id": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Inline primitive ID fields in Struct and TaggedStruct; branded IDs, unrelated fields and wire boundaries stay clean.",
+      "Both packed majors: 3 findings in src/qualification/dddStrict/integrity.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-primitive-domain-return": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Explicit exported primitive and Effect success annotations erase branded values; inference and display strings stay clean.",
+      "Both packed majors: 4 findings in src/qualification/dddStrict/integrity.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-positional-boolean-literal": {
     "sensitive": false,
     "applicability": { "3": true, "4": true },

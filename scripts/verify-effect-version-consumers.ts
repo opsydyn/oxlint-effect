@@ -113,6 +113,17 @@ try {
     }, 1);
     verifyLint(root, domainConfig, [`${domain}/orders.bad.ts`, `${domain}/bindings.good.ts`,
       `${domain}/vocabulary.good.ts`, "src/skill-assets/domain-decisions.good.ts"], {}, 0);
+    const integrity = "src/qualification/dddStrict";
+    const failures = [`${integrity}/integrity.bad.ts`];
+    await configureDomain(policy.dddRules);
+    verifyLint(root, domainConfig, failures, {}, 0);
+    await configureDomain(policy.dddStrictRules);
+    verifyLint(root, domainConfig, failures, {
+      "linteffect/no-domain-brand-assertion": 2,
+      "linteffect/no-raw-schema-domain-id": 3,
+      "linteffect/no-primitive-domain-return": 4,
+    }, 1);
+    verifyLint(root, domainConfig, [`${integrity}/integrity.good.ts`, `${integrity}/main.ts`], {}, 0);
     const policyConfig = "oxlint.policy.generated.json";
     await writeFile(join(root, policyConfig), JSON.stringify({ categories: { correctness: "off" }, jsPlugins: [...policy.jsPlugins], rules: policy.recommendedRules }));
     verifyLint(root, policyConfig, ["src/policy-contracts.good.ts"], {}, 0);
@@ -133,7 +144,9 @@ try {
     assertCommandSuccess(run("bun", ["src/concurrency-accuracy.contracts.ts"], root), `Effect ${major} concurrency accuracy`, "Concurrency accuracy contracts completed");
     const skillConfig = "oxlint.skill.generated.json";
     await writeFile(join(root, skillConfig), JSON.stringify({ categories: { correctness: "off" }, jsPlugins: [{ name: "linteffect", specifier: "@opsydyn/oxlint-effect" }], rules: major === 3 ? (await import("../src/index.ts")).effect3.dddRules : (await import("../src/index.ts")).dddRules }));
-    for (const pair of ["domain", "domain-shapes", "domain-decisions", "domain-context", "public-errors", "error-preservation", "expected-state"]) {
+    const skillPairs = ["domain", "domain-shapes", "domain-decisions", "domain-context", "public-errors", "error-preservation", "expected-state"];
+    verifyLint(root, domainConfig, skillPairs.map(pair => `src/skill-assets/${pair}.good.ts`), {}, 0);
+    for (const pair of skillPairs) {
       const bad = `src/skill-assets/${pair}.bad.ts`;
       const expected: Record<string, number> = {};
       for (const match of (await Bun.file(join(root, bad)).text()).matchAll(/EXPECT: (linteffect\/[a-z0-9-]+)/g)) expected[match[1]!] = (expected[match[1]!] ?? 0) + 1;

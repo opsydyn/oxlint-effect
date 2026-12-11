@@ -17,6 +17,21 @@ An imported `Schema.Literal(false)` is data, and checking `_tag` or `typeof`
 is legitimate narrowing. Preserve them when repairing positional flags or
 raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 
+## Strict Integrity
+
+After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
+`ddd` preset plus three integrity checks. Confirm the installed version and
+the selected domain paths before changing code. Keep deliberate wire
+conversion at an explicit boundary, outside the domain override.
+
+- `no-domain-brand-assertion`: replace the assertion with the existing schema
+  or constructor. Branding alone does not validate input.
+- `no-raw-schema-domain-id`: use the ID's schema in the model, preserving
+  encoded values. Do not invent extra validation constraints.
+- `no-primitive-domain-return`: retain the brand through exported functions
+  and the Effect success channel. Confirm the contract permits the change;
+  do not assume a display string or wire encoding should be branded.
+
 ## Repair Decisions
 
 | Rule | Domain question | Preferred direction |
@@ -80,7 +95,8 @@ three intentional warnings and a full-DDD clean control:
    a duration for an absolute instant. Choose range/precision constraints only
    when they are part of the consumer's existing contract.
 3. `linteffect/no-overloaded-options-object`: `PaymentIntent` names invoice ID,
-   amount, and optional memo. Omitted, explicitly undefined, empty, and populated
+   amount, and optional memo. The payment-specific ID brand preserves the
+   existing string contract. Omitted, explicitly undefined, empty, and populated
    memos are covered by tests. The example decoder rejects extra properties
    explicitly so that accidental fields are not silently discarded. This is a
    chosen example policy, not equivalent to accepting arbitrary `any` values.

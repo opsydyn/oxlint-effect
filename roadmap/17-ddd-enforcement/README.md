@@ -16,18 +16,29 @@ See [ADR 0006](../../docs/adr/0006-domain-modeling-scope.md), the
 [configuration](../../README.md#domain-modeling), and the
 [shared failure/control pairs](../../examples/shared/ddd-foundations).
 
-## Next: Strict Opt-In
+## Strict Opt-In
 
-- [ ] Introduce `dddStrict` and `dddStrictRules` with the first validated
+- [x] Introduce `dddStrict` and `dddStrictRules` with the first validated
   integrity slice. Keep `ddd`, `recommended` and `typeAware` membership stable.
   Document both majors, file scope, and composition with native Oxlint checks.
   Do not infer business intent from names alone.
 
 ## 1. Domain Integrity
 
-- [ ] `no-domain-brand-assertion`: bypassing a known branded constructor with a cast.
-- [ ] `no-raw-schema-domain-id`: primitive ID fields in a domain schema, not a wire codec.
-- [ ] `no-primitive-domain-return`: leaking a primitive instead of a declared domain value.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-domain-brand-assertion` | Assertions targeting a locally evidenced Effect Schema or Brand type. |
+| [x] | `linteffect/no-raw-schema-domain-id` | Direct primitive ID fields in Effect Struct and TaggedStruct models. |
+| [x] | `linteffect/no-primitive-domain-return` | Public primitive return or success types erasing a directly returned brand. |
+
+The 25-rule preset adds these three checks to `ddd` on both majors
+([ADR 0007](../../docs/adr/0007-strict-domain-integrity.md)).
+See [configuration and limits](../../README.md#strict-ddd),
+[Effect 4 examples](../../examples/effect4-consumer/src/qualification/dddStrict)
+and [Effect 3 examples](../../examples/effect3-consumer/src/qualification/dddStrict).
+Use file overrides for transport models. Cross-file brand inference, opaque
+helpers and inferred contracts remain outside these syntax-based checks.
+Next: group 2. Seven groups (21 proposed rules) remain.
 
 ## 2. Representable States
 

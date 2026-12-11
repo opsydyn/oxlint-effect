@@ -42,6 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
+- [Strict DDD and domain integrity](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -418,6 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
+| `dddStrict` | All 22 `ddd` rules plus three [Domain Integrity](#strict-ddd) rules. Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1042,6 +1044,84 @@ direct `Schema.Boolean` members. The rule resolves the Effect Schema import,
 including import aliases. Spreads, computed keys, and wrapped or referenced
 schemas are outside the check. The existing conditional check also runs when
 the option is omitted.
+
+### Strict DDD
+
+**Next minor after 2.6.0.** `dddStrict` includes all 22 `ddd` checks plus
+three integrity checks. Existing `ddd`, `domainModeling`, `recommended` and
+`typeAware` selections are unchanged. Both majors' `allRules` include the
+additions. To apply the entire preset only to the domain:
+
+```ts
+import { defineConfig } from "oxlint";
+import { dddStrict } from "@opsydyn/oxlint-effect";
+
+export default defineConfig({
+  jsPlugins: [...dddStrict.jsPlugins],
+  overrides: [{ files: ["**/domain/**/*.ts"], rules: dddStrict.rules }],
+});
+```
+
+Use `rules: dddStrict.rules` at the top level for a domain-only package.
+For Effect 3, import `effect3` and use `effect3.dddStrict`. The rules-only
+exports are `dddStrictRules` and `effect3.dddStrictRules`. There is no need
+to enable `ddd` separately.
+
+| Rule | Reports | Prefer |
+| --- | --- | --- |
+| `linteffect/no-domain-brand-assertion` | `raw as OrderId` or `<OrderId>raw` when the target is a locally known Effect brand. | Decode untrusted inputs with a validated schema; for trusted values use its constructor. |
+| `linteffect/no-raw-schema-domain-id` | Inline `id`, `customerId`, `orderID` or `order_id` fields declared directly as `Schema.String`, `Number` or `BigInt` in `Struct` or `TaggedStruct`. | Reference a branded ID schema. Keep wire primitives in the adapter. |
+| `linteffect/no-primitive-domain-return` | Explicitly widening a branded value to `string`, `number`, `bigint` or `boolean` in an exported function, including `Effect.succeed(id)` with an explicit primitive success type. | Preserve the branded return type or let TypeScript infer it. |
+
+```ts
+import { Schema } from "effect";
+
+const OrderId = Schema.NonEmptyString.pipe(Schema.brand("OrderId"));
+type OrderId = typeof OrderId.Type;
+
+// Avoid: const Order = Schema.Struct({ id: Schema.String });
+// Avoid: const unsafe = (raw: string) => raw as OrderId;
+// Avoid: export const identify = (id: OrderId): string => id;
+const Order = Schema.Struct({ id: OrderId });
+export const decodeOrder = Schema.decodeUnknownSync(Order);
+export const identify = (id: OrderId): OrderId => id;
+```
+
+The brand distinguishes IDs at compile time; `NonEmptyString` supplies the
+runtime constraint. The synchronous decoder throws on invalid input. Use a
+typed decoder when the boundary needs to recover from invalid data.
+
+**Scope.** Each new rule uses the [domain import gate](#domain-modeling) or
+its own `domainPaths` allowlist. `boundaryPaths` exclusions take precedence.
+Both lists replace their respective defaults. For example, to check just
+schema fields on both majors:
+
+```ts
+rules: {
+  "linteffect/no-raw-schema-domain-id": ["error", {
+    domainPaths: ["packages/orders/domain/**"],
+    boundaryPaths: ["**/domain/wire/**"],
+  }],
+}
+```
+
+These options affect that rule only. A DTO and a domain schema can have
+identical syntax. Select files explicitly rather than relying on a DTO suffix.
+The detectors resolve Effect imports and local declarations, including
+`typeof OrderId.Type`, `Schema.Schema.Type<typeof OrderId>` and intersections
+with `Brand.Brand`. They do not follow imported domain types, arbitrary
+aliases, spreads or helper calls. The return check looks at direct exported
+functions, arrows and function expressions returning explicitly branded
+bindings or `.make(...)` results, not business names or formatted strings.
+
+For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
+explicitly enable native `typescript/no-unsafe-type-assertion` and
+`typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
+The three plugin checks require no type service and do not autofix.
+See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
+and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
+or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
+and [repairs](examples/effect3-consumer/src/qualification/dddStrict/integrity.good.ts).
 
 ### Error Modeling
 

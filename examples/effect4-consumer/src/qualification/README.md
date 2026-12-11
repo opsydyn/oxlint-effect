@@ -140,6 +140,15 @@ frontend/backend application. Package size and release closure are separate gate
 - `no-exception-domain-error`: [failure](errorModeling/no-exception-domain-error.bad.ts), [repair](errorModeling/no-exception-domain-error.good.ts).
 - `no-log-only-error-handling`: [failure](errorModeling/no-log-only-error-handling.bad.ts), [repair](errorModeling/no-log-only-error-handling.good.ts).
 
+## dddStrict
+
+The strict preset adds three integrity rules to the 22-rule `ddd` set.
+[Failures](dddStrict/integrity.bad.ts) cover casts, raw schema IDs and
+primitive return annotations. [Repairs](dddStrict/integrity.good.ts) preserve
+brands. The [wire control](dddStrict/main.ts) stays at the application boundary.
+[Type checks](dddStrict/integrity.types.ts) reject swapped and raw IDs;
+[runtime checks](dddStrict/integrity.contracts.ts) verify validation and identity.
+
 ## ddd
 
 - `no-effect-fail-error-message`: [failure](../failures.ts), [repair](../valid.ts).

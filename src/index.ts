@@ -5252,76 +5252,20 @@ const noSwallowedCatchAll = createVersionedEffectCallbackRule(
   (version) => `Rule: avoid swallowing errors in ${version === 3 ? "catchAll" : "catch/catchEager"}. Why: succeed/void recovery can hide failures without telemetry or typed recovery. Fix: log, re-fail with a structured error, or recover through an explicit domain branch.`,
 );
 
-const noEmptyErrorTag = defineRule({
-  create(context: OxlintContext) {
-    let hasEffectEcosystemImport = false;
+const noEmptyErrorTag = createVersionedEffectCallbackRule(
+  node => emptyErrorTagNode(node) ? node : undefined,
+  () => "Rule: give tagged domain errors meaningful payloads. Include the failed operation or model expected state as data.",
+  false,
+  false,
+  ["TSTypeAliasDeclaration", "TSInterfaceDeclaration", "ClassDeclaration"],
+);
 
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      TSTypeAliasDeclaration(node: any) {
-        if (hasEffectEcosystemImport && emptyErrorTagNode(node)) {
-          report(
-            context,
-            node,
-            "Rule: give tagged domain errors meaningful payloads. Why: a tag-only error loses operation context and recovery detail. Fix: add structured fields or use a more appropriate expected-state model when no context is needed.",
-          );
-        }
-      },
-      TSInterfaceDeclaration(node: any) {
-        if (hasEffectEcosystemImport && emptyErrorTagNode(node)) {
-          report(
-            context,
-            node,
-            "Rule: give tagged domain errors meaningful payloads. Why: a tag-only error loses operation context and recovery detail. Fix: add structured fields or use a more appropriate expected-state model when no context is needed.",
-          );
-        }
-      },
-      ClassDeclaration(node: any) {
-        if (hasEffectEcosystemImport && emptyErrorTagNode(node)) {
-          report(
-            context,
-            node,
-            "Rule: give tagged domain errors meaningful payloads. Why: a tag-only error loses operation context and recovery detail. Fix: add structured fields or use a more appropriate expected-state model when no context is needed.",
-          );
-        }
-      },
-    };
-  },
-});
-
-const noEarlyCatchallNull = defineRule({
-  meta: { schema: boundaryPathOptionsSchema },
-  create(context: OxlintContext) {
-    const version = effectVersionFor(context.options);
-    let hasEffectEcosystemImport = false;
-
-    return {
-      ImportDeclaration(node: any) {
-        const source = getImportSource(node);
-        if (source && isEffectEcosystemImport(source)) {
-          hasEffectEcosystemImport = true;
-        }
-      },
-      CallExpression(node: any) {
-        if (hasEffectEcosystemImport && !isBoundaryPath(context)) {
-          const target = earlyCatchAllFallback(node, version);
-          if (target) {
-            report(
-              context,
-              target,
-              "Rule: avoid catching errors too early. Why: null, undefined, or fallback recovery inside domain logic forces higher layers to handle an untyped absence. Fix: let the typed error propagate and recover at a meaningful boundary with catchTag or an explicit Option result.",
-            );
-          }
-        }
-      },
-    };
-  },
-});
+const noEarlyCatchallNull = createVersionedEffectCallbackRule(
+  earlyCatchAllFallback,
+  () => "Rule: avoid catching errors too early. Propagate failures; recover at the boundary with catchTag or Option.",
+  false,
+  true,
+);
 
 function createFailureRule(
   matches: (argument: unknown) => boolean,
@@ -5343,25 +5287,25 @@ function createFailureRule(
 
 const noExpectedStateAsError = createFailureRule(
   isExpectedDomainState,
-  (version) => `Rule: model expected domain states as data. Why: failing with NotFound, Missing, Empty, or None overloads the error channel and encourages broad ${version === 3 ? "catchAll" : "catch"} recovery. Fix: return Option, ${version === 3 ? "Either" : "Result"}, or a tagged result for expected state and reserve Effect.fail for exceptional failures.`,
+  (version) => `Rule: model expected domain states as data. Use Option, ${version === 3 ? "Either" : "Result"} or a tagged result for expected absence.`,
 );
 const noExceptionDomainError = createVersionedEffectCallbackRule(
   findDomainExceptionInEffectLogic,
-  () => "Rule: do not use exceptions for domain errors. Why: throw new *Error inside Effect logic bypasses typed failure channels, supervision, and structured recovery. Fix: return Effect.fail with a Data.TaggedError or structured domain error.",
+  () => "Rule: do not use exceptions for domain errors. Return Effect.fail with a tagged error.",
 );
 const noEffectFailErrorMessage = createFailureRule(
   isStringifiedErrorMessage,
-  () => "Rule: preserve structured errors instead of strings. Why: converting error.message to a string loses the original tag, cause, and context. Fix: fail with the error or map it to a structured Data.TaggedError.",
+  () => "Rule: preserve structured errors instead of strings. Fail with the original error or wrap it as a cause.",
 );
 
 const noCatchallGenericRethrow = createVersionedEffectCallbackRule(
   catchAllGenericRethrow,
-  (version) => `Rule: do not rethrow generic Error from ${version === 3 ? "catchAll" : "catch"}. Why: ${version === 3 ? "catchAll" : "catch"} should preserve or model the original failure instead of erasing its domain type. Fix: use mapError, catchTag, or Effect.fail with a structured tagged error and cause.`,
+  (version) => `Rule: do not rethrow generic Error from ${version === 3 ? "catchAll" : "catch"}. Preserve the cause in a tagged failure.`,
 );
 
 const noLogOnlyErrorHandling = createVersionedEffectCallbackRule(
   logOnlyErrorHandler,
-  () => "Rule: do not stop at logging an Effect error. Why: logs alone do not preserve a typed failure or define recovery ownership. Fix: map or re-fail with a structured domain error after adding observability.",
+  () => "Rule: do not stop at logging an Effect error. Map, recover or re-fail explicitly.",
 );
 const noEffectIgnore = createVersionedEffectCallbackRule(
   findEffectIgnore,
@@ -5501,7 +5445,7 @@ function isGlobalConstructor(node: unknown, name: string, context: OxlintContext
 function isEffectExport(
   context: OxlintContext,
   node: unknown,
-  module: "Effect" | "Schema",
+  module: "Effect" | "Schema" | "Brand",
   name: string,
   typePosition = false,
 ): boolean {
@@ -5840,67 +5784,46 @@ const noEffectTypeAlias = defineRule({
   },
 });
 
-const noPublicGenericEffectError = defineRule({
-  create(context: OxlintContext) {
-    return createPublicEffectErrorChannelRule(
-      context,
-      ({ errorChannel }) => isGenericErrorType(errorChannel),
-      "Rule: avoid public Effect APIs with generic Error. Why: public services need recoverable, typed error contracts. Fix: expose tagged domain errors instead of Error.",
-      true,
-    );
-  },
-});
-
 function createPublicEffectErrorChannelRule(
-  context: OxlintContext,
-  matches: (target: PublicEffectErrorTarget) => boolean,
+  matches: (channel: unknown) => boolean,
   message: string,
   firstOnly = false,
 ) {
-  const visitExport = (node: unknown) => {
-    for (const target of exportedEffectErrorTargets(node, context)) {
-      if (matches(target)) {
-        report(context, target.annotation, message);
-        if (firstOnly) return;
-      }
-    }
-  };
-
-  return {
-    ExportNamedDeclaration: visitExport,
-    ExportDefaultDeclaration: visitExport,
-  };
+  return defineRule({
+    create(context: OxlintContext) {
+      const visitExport = (node: unknown) => {
+        for (const target of exportedEffectErrorTargets(node, context)) {
+          if (matches(target.errorChannel)) {
+            report(context, target.annotation, message);
+            if (firstOnly) return;
+          }
+        }
+      };
+      return { ExportNamedDeclaration: visitExport, ExportDefaultDeclaration: visitExport };
+    },
+  });
 }
 
-const noErrorAsPublicEffectError = defineRule({
-  create(context: OxlintContext) {
-    return createPublicEffectErrorChannelRule(
-      context,
-      ({ errorChannel }) => isGenericErrorType(errorChannel),
-      "Rule: model public errors as tagged Effect failures, not generic Error. Why: Error hides recovery semantics and domain context. Fix: return a domain-specific Data.TaggedError or tagged error union.",
-    );
-  },
-});
+const noPublicGenericEffectError = createPublicEffectErrorChannelRule(
+  isGenericErrorType,
+  "Rule: avoid public Effect APIs with generic Error. Expose a tagged failure for typed recovery.",
+  true,
+);
 
-const noUnknownPublicErrorChannel = defineRule({
-  create(context: OxlintContext) {
-    return createPublicEffectErrorChannelRule(
-      context,
-      ({ errorChannel }) => errorChannelShape(errorChannel) === "unknown",
-      "Rule: do not expose unknown as a public Effect error channel. Why: callers cannot recover by tag or type. Fix: return a tagged domain error union with operation-specific context.",
-    );
-  },
-});
+const noErrorAsPublicEffectError = createPublicEffectErrorChannelRule(
+  isGenericErrorType,
+  "Rule: model public errors as tagged Effect failures. Replace Error with a tagged union.",
+);
 
-const noMixedEffectErrorShapes = defineRule({
-  create(context: OxlintContext) {
-    return createPublicEffectErrorChannelRule(
-      context,
-      ({ errorChannel }) => mixedErrorChannelShapes(errorChannel).size > 1,
-      "Rule: keep the public Effect error channel structurally consistent. Why: mixing Error, primitives, and unknown makes recovery ambiguous. Fix: map failures to one tagged error union.",
-    );
-  },
-});
+const noUnknownPublicErrorChannel = createPublicEffectErrorChannelRule(
+  channel => errorChannelShape(channel) === "unknown",
+  "Rule: do not expose unknown as a public Effect error channel. Use a tagged union for typed recovery.",
+);
+
+const noMixedEffectErrorShapes = createPublicEffectErrorChannelRule(
+  channel => mixedErrorChannelShapes(channel).size > 1,
+  "Rule: keep the public Effect error channel structurally consistent. Map failures to a tagged union.",
+);
 
 const noModelOverlayCast = defineRule({
   create(context: OxlintContext) {
@@ -6024,6 +5947,7 @@ const noStringSentinelConst = defineRule({
 });
 
 const domainPathOptions = { domainPaths: { type: "array", items: { type: "string" } } } as const;
+const domainBoundaryOptions = { ...domainPathOptions, ...boundaryPathOptionsSchema[0].properties };
 
 function inDomain(context: OxlintContext): boolean {
   const paths = stringArrayOption(rulePathOptions(context), "domainPaths");
@@ -6036,15 +5960,17 @@ const domainFunctions = ["FunctionDeclaration", "FunctionExpression", "ArrowFunc
 
 function createDomainRule(
   visitors: string[],
-  match: (node: unknown) => boolean | unknown[],
+  match: (node: unknown, context: OxlintContext) => boolean | unknown[],
   message: string,
+  excludeBoundaries = false,
 ) {
+  const properties = excludeBoundaries ? domainBoundaryOptions : domainPathOptions;
   return defineRule({
-    meta: { schema: [{ type: "object", properties: domainPathOptions, additionalProperties: false }] },
+    meta: { schema: [{ type: "object", properties, additionalProperties: false }] },
     create(context: OxlintContext) {
-      if (!inDomain(context)) return {};
+      if (!inDomain(context) || (excludeBoundaries && isBoundaryPath(context))) return {};
       const check = (node: unknown) => {
-        const result = match(node);
+        const result = match(node, context);
         if (Array.isArray(result)) {
           for (const target of result) report(context, target, message);
         } else if (result) report(context, node, message);
@@ -6054,10 +5980,105 @@ function createDomainRule(
   });
 }
 
+// A schema and its extracted type commonly share one binding. Select the
+// declaration in the requested namespace, never a similarly named outer one.
+function domainDeclaration(id: unknown, kind: string, context: OxlintContext) {
+  if (!isIdentifier(id)) return undefined;
+  return lexicalBinding(id, context)?.defs.find(def => def.node.type === kind)?.node as Node | undefined;
+}
+
+function brandedSchema(id: unknown, context: OxlintContext): boolean {
+  const declaration = domainDeclaration(id, "VariableDeclarator", context);
+  const init = declaration?.init;
+  if (!isObjectValue(init) || init.type !== "CallExpression" || !Array.isArray(init.arguments)) return false;
+  const callee = init.callee;
+  if (!isObjectValue(callee)) return false;
+  const operator = callee.type === "MemberExpression" && !callee.computed && isIdentifier(callee.property, "pipe")
+    ? init.arguments.at(-1) : callee;
+  return isObjectValue(operator) && operator.type === "CallExpression" &&
+    isEffectSchemaMember(context, operator.callee, "brand");
+}
+
+function brandedType(type: unknown, context: OxlintContext): boolean {
+  let target = unwrapTypeAnnotation(type);
+  if (target?.type === "TSTypeReference" && isIdentifier(target.typeName)) {
+    const alias = domainDeclaration(target.typeName, "TSTypeAliasDeclaration", context);
+    if (alias) target = unwrapTypeAnnotation(alias.typeAnnotation);
+  }
+  if (!target) return false;
+  if (target.type === "TSIntersectionType" && Array.isArray(target.types)) {
+    return target.types.some(part => part.type === "TSTypeReference" &&
+      isEffectExport(context, part.typeName, "Brand", "Brand", true));
+  }
+  // typeof Id.Type and Schema.Schema.Type<typeof Id> are both used by the consumers.
+  if (target.type === "TSTypeQuery") {
+    const name = target.exprName;
+    return isObjectValue(name) && name.type === "TSQualifiedName" && isIdentifier(name.right, "Type") &&
+      brandedSchema(name.left, context);
+  }
+  const name = target.typeName;
+  if (target.type !== "TSTypeReference" || !isObjectValue(name) || name.type !== "TSQualifiedName" ||
+      !isIdentifier(name.right, "Type") || !isEffectExport(context, name.left, "Schema", "Schema", true)) return false;
+  const [query] = typeArguments(target);
+  return isObjectValue(query) && query.type === "TSTypeQuery" && brandedSchema(query.exprName, context);
+}
+
+const noDomainBrandAssertion = createDomainRule(
+  ["TSAsExpression", "TSTypeAssertion"],
+  (node, context) => isObjectValue(node) && brandedType(node.typeAnnotation, context),
+  "A cast bypasses the domain brand. Decode untrusted input or use the branded constructor.",
+  true,
+);
+
+const noRawSchemaDomainId = createDomainRule(
+  ["CallExpression"],
+  (node, context) => {
+    if (!isObjectValue(node) || !Array.isArray(node.arguments)) return false;
+    const fields = isEffectSchemaMember(context, node.callee, "Struct") ? node.arguments[0]
+      : isEffectSchemaMember(context, node.callee, "TaggedStruct") ? node.arguments[1] : undefined;
+    if (!isObjectValue(fields) || fields.type !== "ObjectExpression" || !Array.isArray(fields.properties)) return false;
+    return fields.properties.filter(field => field.type === "Property" &&
+      /(?:^id|Id|ID|_id)$/.test(staticKey(field.key, field.computed) ?? "") &&
+      ["String", "Number", "BigInt"].some(name => isEffectSchemaMember(context, field.value, name)));
+  },
+  "A raw schema ID is interchangeable with other IDs. Use a branded schema and keep wire primitives at the boundary.",
+  true,
+);
+
+function brandedValue(node: unknown, context: OxlintContext): boolean {
+  if (!isObjectValue(node)) return false;
+  if (isIdentifier(node)) {
+    const def = lexicalBinding(node, context)?.defs.find(d => d.type === "Parameter" || d.type === "Variable");
+    return brandedType((def?.name as Node | undefined)?.typeAnnotation, context);
+  }
+  const callee = node.callee;
+  return node.type === "CallExpression" && isObjectValue(callee) && callee.type === "MemberExpression" &&
+    !callee.computed && isIdentifier(callee.property, "make") && brandedSchema(callee.object, context);
+}
+
+const noPrimitiveDomainReturn = createDomainRule(
+  ["ExportNamedDeclaration", "ExportDefaultDeclaration"],
+  (node, context) => exportedFunctionValues(node).flatMap(({ functionNode, declaredReturnType }) => {
+    const annotation = returnTypeAnnotation(functionNode) ?? declaredReturnType;
+    const effect = isObjectValue(annotation) && annotation.type === "TSTypeReference" &&
+      isEffectExport(context, annotation.typeName, "Effect", "Effect", true);
+    const result = effect ? typeArguments(annotation)[0] : annotation;
+    if (!isObjectValue(result) || !/^TS(String|Number|BigInt|Boolean)Keyword$/.test(String(result.type))) return [];
+    const leaks = operationReturnExpressions(functionNode).some(value => {
+      if (!effect) return brandedValue(value, context);
+      return isObjectValue(value) && value.type === "CallExpression" && Array.isArray(value.arguments) &&
+        isEffectExport(context, value.callee, "Effect", "succeed") && brandedValue(value.arguments[0], context);
+    });
+    return leaks ? [result] : [];
+  }),
+  "This public return type erases a domain brand. Preserve the branded type or infer it.",
+  true,
+);
+
 const noRawDomainIdAlias = createDomainRule(
   ["TSTypeAliasDeclaration"],
   isRawDomainIdAlias,
-  "Rule: avoid raw primitive domain ID aliases. Why: raw IDs are interchangeable. Fix: brand them at a validated boundary.",
+  "Rule: avoid raw primitive domain ID aliases. Validate and brand IDs at the boundary.",
 );
 
 const noPositionalBooleanLiteral = defineRule({
@@ -6077,25 +6098,25 @@ const noPositionalBooleanLiteral = defineRule({
 const noBooleanDomainFlag = createDomainRule(
   domainFunctions,
   functionBooleanDomainFlagParameters,
-  "Rule: avoid boolean behavior flags. Why: flags hide intent. Fix: use a tagged command or separate operations.",
+  "Rule: avoid boolean behavior flags. Use a tagged command or separate operations.",
 );
 
 const noMagicDomainString = createDomainRule(
   ["BinaryExpression"],
   isStringLiteralComparison,
-  "Rule: avoid magic domain string comparisons. Why: scattered strings drift. Fix: use a tagged union or Match on a typed status.",
+  "Rule: avoid magic domain string comparisons. Match on a typed status or tag.",
 );
 
 const noRawDomainPrimitiveParams = createDomainRule(
   domainFunctions,
   hasPrimitiveHeavyDomainParameters,
-  "Rule: avoid primitive-heavy domain parameters. Why: raw values are easy to swap. Fix: use branded types or a named command.",
+  "Rule: avoid primitive-heavy domain parameters. Use branded types or a named command.",
 );
 
 const noRawTimeDomainField = createDomainRule(
   ["TSInterfaceDeclaration", "TSTypeLiteral"],
   rawTimeDomainFields,
-  "Rule: avoid raw time fields. Why: numbers hide units. Fix: use Duration or DateTime and convert at the boundary.",
+  "Rule: avoid raw time fields. Use Duration or DateTime to make units explicit.",
 );
 
 const nodeFsImportSources = new Set(["fs", "node:fs", "fs/promises", "node:fs/promises"]);
@@ -6402,34 +6423,23 @@ const noDateNowInEffect = defineRule({
   },
 });
 
-const noNewDateInDomainLogic = defineRule({
-  meta: { schema: [{
-    type: "object",
-    properties: { ...domainPathOptions, ...boundaryPathOptionsSchema[0].properties },
-    additionalProperties: false,
-  }] },
-  create(context: OxlintContext) {
-    if (!inDomain(context) || isBoundaryPath(context)) return {};
-    return {
-      NewExpression(node) {
-        if (isGlobalConstructor(node.callee, "Date", context)) {
-          report(context, node, "Rule: avoid new Date in Effect domain logic. Why: direct construction bypasses the clock. Fix: use Effect Clock or convert at a boundary.");
-        }
-      },
-    };
-  },
-});
+const noNewDateInDomainLogic = createDomainRule(
+  ["NewExpression"],
+  (node, context) => isObjectValue(node) && isGlobalConstructor(node.callee, "Date", context),
+  "Rule: avoid new Date in Effect domain logic. Use Effect Clock or convert at the boundary.",
+  true,
+);
 
 const noOverloadedOptionsObject = createDomainRule(
   domainFunctions,
   overloadedOptionsParameters,
-  "Rule: avoid overloaded options objects. Why: loose options hide required fields. Fix: use a typed command or decode with Schema.",
+  "Rule: avoid overloaded options objects. Use a typed command or decode with Schema.",
 );
 
 const noDomainLogicInConditional = createDomainRule(
   ["LogicalExpression"],
   isDomainLogicConditional,
-  "Rule: avoid embedding domain logic in conditionals. Why: inline policies are hard to test. Fix: extract a named predicate.",
+  "Rule: avoid embedding domain logic in conditionals. Extract a named predicate.",
 );
 
 const noImplicitStateMachineObject = defineRule({
@@ -6473,7 +6483,7 @@ const noImplicitStateMachineObject = defineRule({
           report(
             context,
             node,
-            "Rule: avoid implicit state machines. Why: flags allow impossible states. Fix: use a tagged union or Data.TaggedEnum.",
+            "Rule: avoid implicit state machines. Replace conflicting flags with a tagged union.",
           );
         }
       },
@@ -6481,38 +6491,18 @@ const noImplicitStateMachineObject = defineRule({
   },
 });
 
-const noAdhocDomainError = defineRule({
-  meta: { schema: [{ type: "object", properties: domainPathOptions, additionalProperties: false }] },
-  create(context: OxlintContext) {
-    if (!inDomain(context)) return {};
-
-    return {
-      CallExpression(node: any) {
-        if (isStringLiteral(node.arguments[0]) && isEffectExport(context, node.callee, "Effect", "fail")) {
-          report(
-            context,
-            node,
-            "Rule: avoid ad hoc domain errors. Why: string failures hide recovery semantics and observability. Fix: use Data.TaggedError or a structured domain error union.",
-          );
-        }
-      },
-      ThrowStatement(node: any) {
-        if (isThrowNewStringError(node, context)) {
-          report(
-            context,
-            node,
-            "Rule: avoid ad hoc domain errors. Why: thrown string Error values bypass typed Effect error channels. Fix: return Effect.fail with a structured tagged domain error.",
-          );
-        }
-      },
-    };
-  },
-});
+const noAdhocDomainError = createDomainRule(
+  ["CallExpression", "ThrowStatement"],
+  (node, context) => isObjectValue(node) && (node.type === "ThrowStatement"
+    ? isThrowNewStringError(node, context)
+    : Array.isArray(node.arguments) && isStringLiteral(node.arguments[0]) && isEffectExport(context, node.callee, "Effect", "fail")),
+  "Rule: avoid ad hoc domain errors. Use Effect.fail with a tagged error for typed recovery.",
+);
 
 const noDomainMeaningByFolderOnly = createDomainRule(
   ["FunctionDeclaration"],
   isContextEncodedDomainFunction,
-  "Rule: avoid domain meaning by folder or context naming. Why: names alone cannot enforce access. Fix: encode context in a command, policy or service.",
+  "Rule: avoid domain meaning by folder or context naming. Encode context in a command, policy or service.",
 );
 
 const noEffectAs = defineRule({
@@ -7795,6 +7785,9 @@ const rules = {
   "no-string-sentinel-return": noStringSentinelReturn,
   "no-string-sentinel-const": noStringSentinelConst,
   "no-raw-domain-id-alias": noRawDomainIdAlias,
+  "no-domain-brand-assertion": noDomainBrandAssertion,
+  "no-raw-schema-domain-id": noRawSchemaDomainId,
+  "no-primitive-domain-return": noPrimitiveDomainReturn,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -7862,6 +7855,12 @@ for (const ruleName of versionSensitiveRules) {
 
 type RuleName = keyof typeof rules;
 
+const domainIntegrityRuleNames = [
+  "no-domain-brand-assertion",
+  "no-raw-schema-domain-id",
+  "no-primitive-domain-return",
+] as const satisfies readonly RuleName[];
+
 const strictTestingObservabilityAndQaRuleNames = [
   "no-runpromise-in-non-async-test-body",
   "require-effect-flip-for-error-test",
@@ -7906,6 +7905,7 @@ const strictEffectCompositionRuleNames = [
 ] as const satisfies readonly RuleName[];
 
 type StrictRuleName = StrictTestingObservabilityAndQaRuleName |
+  typeof domainIntegrityRuleNames[number] |
   "no-positional-boolean-literal" |
   typeof effectUiStrictRuleNames[number] |
   typeof strictConcurrencySafetyRuleNames[number] |
@@ -8095,6 +8095,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     ...domainModelingRules,
     ...errorModelingRules,
   } as const;
+  const dddStrictRules = { ...dddRules, ...rulesFromNames(domainIntegrityRuleNames, version) } as const;
 
   const effectFlowRules = rulesFromNames([
     "no-piped-yield-in-gen",
@@ -8156,6 +8157,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
 
   const allRules = rulesFromNames(Object.keys(rules) as RuleName[], version);
   const recommendedExcludedRuleNames = [
+    ...domainIntegrityRuleNames,
     "no-positional-boolean-literal",
     ...effectUiStrictRuleNames,
     ...strictTestingObservabilityAndQaRuleNames,
@@ -8190,6 +8192,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     domainModeling: domainModelingRules,
     errorModeling: errorModelingRules,
     ddd: dddRules,
+    dddStrict: dddStrictRules,
     effectFlow: effectFlowRules,
     pureTransformation: pureTransformationRules,
     behaviorDecoration: behaviorDecorationRules,
@@ -8218,6 +8221,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
   const domainModeling = presetFor(domainModelingRules);
   const errorModeling = presetFor(errorModelingRules);
   const ddd = presetFor(dddRules);
+  const dddStrict = presetFor(dddStrictRules);
   const effectFlow = presetFor(effectFlowRules);
   const pureTransformation = presetFor(pureTransformationRules);
   const behaviorDecoration = presetFor(behaviorDecorationRules);
@@ -8240,6 +8244,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     domainModeling,
     errorModeling,
     ddd,
+    dddStrict,
     effectFlow,
     pureTransformation,
     behaviorDecoration,
@@ -8262,6 +8267,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     domainModelingRules,
     errorModelingRules,
     dddRules,
+    dddStrictRules,
     effectFlowRules,
     pureTransformationRules,
     behaviorDecorationRules,
@@ -8285,6 +8291,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     domainModeling,
     errorModeling,
     ddd,
+    dddStrict,
     effectFlow,
     pureTransformation,
     behaviorDecoration,
@@ -8308,6 +8315,7 @@ export const {
   domainModelingRules,
   errorModelingRules,
   dddRules,
+  dddStrictRules,
   effectFlowRules,
   pureTransformationRules,
   behaviorDecorationRules,
@@ -8331,6 +8339,7 @@ export const {
   domainModeling,
   errorModeling,
   ddd,
+  dddStrict,
   effectFlow,
   pureTransformation,
   behaviorDecoration,

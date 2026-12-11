@@ -274,6 +274,14 @@ or `effect3.dddRules`. The following controls are version-selected:
 - `linteffect/no-catchall-generic-rethrow`: [current failure](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/recovery-runtime/rethrow.ts), [repair](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/recovery-runtime/valid.ts).
 - `linteffect/no-log-only-error-handling`: [current failure](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/qualification/errorModeling/no-log-only-error-handling.bad.ts), [repair](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/qualification/errorModeling/no-log-only-error-handling.good.ts).
 
+## dddStrict
+
+Use `dddStrict` or `dddStrictRules` for Effect 4; legacy uses
+`effect3.dddStrict` or `effect3.dddStrictRules`. The preset includes `ddd`
+plus the three [domain integrity checks](domain-modeling.md#strict-integrity).
+See the [current examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/qualification/dddStrict)
+and [legacy examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect3-consumer/src/qualification/dddStrict).
+
 ## effectFlow
 
 Use `effectFlow` or `effectFlowRules`; legacy uses `effect3.effectFlow`

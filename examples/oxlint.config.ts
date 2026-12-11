@@ -1,5 +1,7 @@
 import { defineConfig } from "oxlint";
-import { effect3, type EffectRuleEntry } from "../src/index.ts";
+import { dddStrictRules, effect3, type EffectRuleEntry } from "../src/index.ts";
+
+const disableDefaults = Object.fromEntries(Object.keys(effect3.allRules).map(name => [name, "off" as const]));
 
 export default defineConfig({
   plugins: ["typescript"],
@@ -19,12 +21,18 @@ export default defineConfig({
   overrides: [{
     files: ["**/shared/ddd-foundations/**/*.ts"],
     rules: {
-      ...Object.fromEntries(Object.keys(effect3.allRules).map(name => [name, "off" as const])),
+      ...disableDefaults,
       ...effect3.dddRules,
       ...Object.fromEntries(Object.keys(effect3.domainModelingRules).map(name =>
         [name, ["error", { domainPaths: ["**/domain/**"] }] satisfies EffectRuleEntry],
       )),
       "linteffect/no-positional-boolean-literal": "error",
     },
+  }, {
+    files: ["**/effect3-consumer/src/qualification/dddStrict/*.ts"],
+    rules: { ...disableDefaults, ...effect3.dddStrictRules },
+  }, {
+    files: ["**/effect4-consumer/src/qualification/dddStrict/*.ts"],
+    rules: { ...disableDefaults, ...dddStrictRules },
   }],
 });

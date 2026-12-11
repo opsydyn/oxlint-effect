@@ -1,5 +1,68 @@
 [
   {
+    "rule": "no-domain-brand-assertion",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Casts to Schema-derived types and Brand.Brand intersections; constructors and non-brand assertions stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/integrity.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/integrity.good.ts",
+      "src/qualification/dddStrict/main.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/integrity.bad.ts": {
+        "linteffect/no-domain-brand-assertion": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/integrity.contracts.ts"
+  },
+  {
+    "rule": "no-raw-schema-domain-id",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Inline primitive ID fields in Struct and TaggedStruct; branded IDs, unrelated fields and wire boundaries stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/integrity.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/integrity.good.ts",
+      "src/qualification/dddStrict/main.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/integrity.bad.ts": {
+        "linteffect/no-raw-schema-domain-id": 3
+      }
+    },
+    "runtime": "src/qualification/dddStrict/integrity.contracts.ts"
+  },
+  {
+    "rule": "no-primitive-domain-return",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Explicit exported primitive and Effect success annotations erase branded values; inference and display strings stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/integrity.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/integrity.good.ts",
+      "src/qualification/dddStrict/main.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/integrity.bad.ts": {
+        "linteffect/no-primitive-domain-return": 4
+      }
+    },
+    "runtime": "src/qualification/dddStrict/integrity.contracts.ts"
+  },
+  {
     "rule": "no-positional-boolean-literal",
     "version": 3,
     "classification": "unchanged",

@@ -3205,6 +3205,586 @@
       ]
     }
   },
+  "dddStrict": {
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "members": {
+      "no-raw-domain-id-alias": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-raw-domain-id-alias"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-raw-domain-id-alias"
+          ]
+        }
+      },
+      "no-boolean-domain-flag": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-boolean-domain-flag"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-boolean-domain-flag"
+          ]
+        }
+      },
+      "no-magic-domain-string": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-magic-domain-string"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-magic-domain-string"
+          ]
+        }
+      },
+      "no-raw-domain-primitive-params": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-raw-domain-primitive-params"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-raw-domain-primitive-params"
+          ]
+        }
+      },
+      "no-raw-time-domain-field": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-raw-time-domain-field"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-raw-time-domain-field"
+          ]
+        }
+      },
+      "no-overloaded-options-object": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-overloaded-options-object"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-overloaded-options-object"
+          ]
+        }
+      },
+      "no-domain-logic-in-conditional": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-domain-logic-in-conditional"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-domain-logic-in-conditional"
+          ]
+        }
+      },
+      "no-implicit-state-machine-object": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-implicit-state-machine-object"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-implicit-state-machine-object"
+          ]
+        }
+      },
+      "no-adhoc-domain-error": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-adhoc-domain-error"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-adhoc-domain-error"
+          ]
+        }
+      },
+      "no-domain-meaning-by-folder-only": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-domain-meaning-by-folder-only"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-domain-meaning-by-folder-only"
+          ]
+        }
+      },
+      "no-new-date-in-domain-logic": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-new-date-in-domain-logic"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-new-date-in-domain-logic"
+          ]
+        }
+      },
+      "no-error-as-public-effect-error": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-error-as-public-effect-error"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-error-as-public-effect-error"
+          ]
+        }
+      },
+      "no-unknown-public-error-channel": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-unknown-public-error-channel"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-unknown-public-error-channel"
+          ]
+        }
+      },
+      "no-mixed-effect-error-shapes": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-mixed-effect-error-shapes"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-mixed-effect-error-shapes"
+          ]
+        }
+      },
+      "no-expected-state-as-error": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "adapted"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-expected-state-as-error"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-expected-state-as-error"
+          ]
+        }
+      },
+      "no-early-catchall-null": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "adapted"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-early-catchall-null"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-early-catchall-null"
+          ]
+        }
+      },
+      "no-empty-error-tag": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-empty-error-tag"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-empty-error-tag"
+          ]
+        }
+      },
+      "no-exception-domain-error": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "adapted"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-exception-domain-error"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-exception-domain-error"
+          ]
+        }
+      },
+      "no-effect-fail-error-message": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-effect-fail-error-message"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-effect-fail-error-message"
+          ]
+        }
+      },
+      "no-catchall-generic-rethrow": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "adapted"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-catchall-generic-rethrow"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-catchall-generic-rethrow"
+          ]
+        }
+      },
+      "no-error-cause-loss": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "adapted",
+          "4": "adapted"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-error-cause-loss"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-error-cause-loss"
+          ]
+        }
+      },
+      "no-log-only-error-handling": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "adapted"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-log-only-error-handling"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-log-only-error-handling"
+          ]
+        }
+      },
+      "no-domain-brand-assertion": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-domain-brand-assertion"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-domain-brand-assertion"
+          ]
+        }
+      },
+      "no-raw-schema-domain-id": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-raw-schema-domain-id"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-raw-schema-domain-id"
+          ]
+        }
+      },
+      "no-primitive-domain-return": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-primitive-domain-return"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-primitive-domain-return"
+          ]
+        }
+      }
+    },
+    "configEvidence": {
+      "3": [
+        "examples/effect3-consumer/src/composition.contracts.ts",
+        "scripts/verify-effect-version-consumers.ts"
+      ],
+      "4": [
+        "examples/effect4-consumer/src/composition.contracts.ts",
+        "scripts/verify-effect-version-consumers.ts"
+      ]
+    },
+    "skillEvidence": {
+      "3": [
+        "skills/oxlint-effect/references/domain-modeling.md"
+      ],
+      "4": [
+        "skills/oxlint-effect/references/domain-modeling.md"
+      ]
+    }
+  },
   "effectFlow": {
     "applicability": {
       "3": true,

@@ -13,6 +13,8 @@ import plugin, {
   concurrencySafetyRules,
   ddd,
   dddRules,
+  dddStrict,
+  dddStrictRules,
   domainModeling,
   domainModelingRules,
   errorModeling,
@@ -534,6 +536,7 @@ describe("linteffect config exports", () => {
     expect(ruleGroups).toEqual({
       ...exportedRuleGroups,
       ddd: dddRules,
+      dddStrict: dddStrictRules,
     });
   });
 
@@ -555,6 +558,7 @@ describe("linteffect config exports", () => {
       typeAware,
       ...exportedPresets,
       ddd,
+      dddStrict,
     });
   });
 });
