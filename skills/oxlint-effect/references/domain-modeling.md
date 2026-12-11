@@ -20,8 +20,9 @@ raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 ## Strict Integrity
 
 After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
-`ddd` preset plus three integrity checks and three
-[state checks](domain-decisions.md#strict-state-modeling). Confirm the installed version and
+`ddd` preset plus three checks each for integrity,
+[states](domain-decisions.md#strict-state-modeling) and [aggregates](#aggregate-integrity).
+Confirm the installed version and
 the selected domain paths before changing code. Keep deliberate wire
 conversion at an explicit boundary, outside the domain override.
 
@@ -32,6 +33,19 @@ conversion at an explicit boundary, outside the domain override.
 - `no-primitive-domain-return`: retain the brand through exported functions
   and the Effect success channel. Confirm the contract permits the change;
   do not assume a display string or wire encoding should be branded.
+
+## Aggregate Integrity
+
+Check the local `@aggregate` declaration or per-rule `aggregateTypes` first.
+Do not infer ownership from an identifier alone or mark an editable draft.
+
+- `no-direct-aggregate-mutation`: route the write through the owning model.
+  Preserve identity and test that the original state remains valid.
+- `no-aggregate-state-overlay`: inspect patch precedence and validation.
+  Keep additive projections separate from state transitions.
+- `no-public-aggregate-setter`: replace an unrestricted setter with a named
+  transition. Test acceptance and rejection, including repeated commands.
+  Do not invent a business rule when the intended invariant is unclear.
 
 ## Repair Decisions
 

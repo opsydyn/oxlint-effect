@@ -145,7 +145,7 @@ frontend/backend application. Package size and release closure are separate gate
 
 ## dddStrict
 
-The strict preset adds three integrity and three state-modeling rules to the 22-rule `ddd` set.
+The strict preset adds nine integrity, state and aggregate rules to the 22-rule `ddd` set.
 [Failures](dddStrict/integrity.bad.ts) cover casts, raw schema IDs and
 primitive return annotations. [Repairs](dddStrict/integrity.good.ts) preserve
 brands. The [wire control](dddStrict/main.ts) stays at the application boundary.
@@ -158,6 +158,13 @@ contradictory flag clusters, and three fallbacks over closed unions.
 [Compiler controls](dddStrict/states.types.ts) reject a missing payload, conflicting
 flags and incomplete matching. [Runtime checks](dddStrict/states.contracts.ts)
 cover all decisions, invalid inputs and an intentional open-input fallback.
+
+[Aggregate failures](dddStrict/aggregates.bad.ts) cover six external writes,
+four overlays and two public setters. The [repair](dddStrict/aggregates.good.ts)
+uses an explicit `@aggregate`, a private constructor and a typed transition.
+[Type checks](dddStrict/aggregates.types.ts) reject construction and direct edits.
+[Runtime checks](dddStrict/aggregates.contracts.ts) verify identity, unchanged
+prior state and an `AlreadyApproved` failure on the second approval.
 
 ## ddd
 

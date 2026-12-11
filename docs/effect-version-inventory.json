@@ -1,4 +1,49 @@
 {
+  "no-direct-aggregate-mutation": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "External assignments, updates, delete, member collection writes and Object.assign on marked aggregates. Owner transitions and editable drafts stay clean.",
+      "Both packed majors: 6 findings in src/qualification/dddStrict/aggregates.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-aggregate-state-overlay": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Object spread and Object.assign patches on marked TypeScript and Schema models. Pure copies and projections adding a distinct key stay clean.",
+      "Both packed majors: 4 findings in src/qualification/dddStrict/aggregates.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-public-aggregate-setter": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Public accessors and setX methods directly assigning input to aggregate fields. Private and guarded operations and draft setters stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/aggregates.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-optional-state-payload": {
     "sensitive": false,
     "applicability": {

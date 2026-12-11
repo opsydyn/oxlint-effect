@@ -3699,6 +3699,72 @@
           ]
         }
       },
+      "no-direct-aggregate-mutation": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-direct-aggregate-mutation"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-direct-aggregate-mutation"
+          ]
+        }
+      },
+      "no-aggregate-state-overlay": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-aggregate-state-overlay"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-aggregate-state-overlay"
+          ]
+        }
+      },
+      "no-public-aggregate-setter": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-public-aggregate-setter"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-public-aggregate-setter"
+          ]
+        }
+      },
       "no-optional-state-payload": {
         "applicability": {
           "3": true,

@@ -9,6 +9,7 @@ const root = resolve(import.meta.dir, "..");
 const additions = [
   "no-domain-brand-assertion", "no-raw-schema-domain-id", "no-primitive-domain-return",
   "no-optional-state-payload", "no-state-boolean-cluster", "require-exhaustive-domain-match",
+  "no-direct-aggregate-mutation", "no-aggregate-state-overlay", "no-public-aggregate-setter",
 ];
 const rules = Object.fromEntries(additions.map(id => [`linteffect/${id}`, "error"]));
 
@@ -50,7 +51,7 @@ describe("strict domain models", () => {
       }
     });
 
-    it.each([["integrity", 9], ["states", 11]] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
+    it.each([["integrity", 9], ["states", 11], ["aggregates", 12]] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
       const read = (file: string) => readFileSync(join(root, `examples/effect${major}-consumer/src/qualification/dddStrict`, file), "utf8");
       const bad = read(`${pair}.bad.ts`);
       const expected = bad.split("\n").flatMap((line, index) => {
@@ -64,6 +65,103 @@ describe("strict domain models", () => {
       expect(inspect(bad, policy.dddRules)).toEqual([]);
     });
   }
+
+  it("uses local aggregate bindings and respects domain and boundary scope", () => {
+    const source = `import type { Entity as Account } from "./models";
+class Wallet {
+  balance = 1;
+  setBalance(next: number) { this.balance = next; }
+}
+function update(account: Account, patch: Partial<Account>, wallet: Wallet) {
+  account.details.name = "new";
+  wallet.balance -= 1;
+  return { ...account, ...patch };
+}
+function nested() {
+  interface Wallet { balance: number }
+  const wallet: Wallet = { balance: 0 };
+  wallet.balance++;
+}`;
+    const configured = (domainPaths: string[]) => Object.fromEntries(additions.slice(-3).map(id =>
+      [`linteffect/${id}`, ["error", { aggregateTypes: ["Account", "Wallet"], domainPaths }]]));
+    expect(inspect(source, configured(["*.ts"]))).toEqual([
+      "4:linteffect(no-public-aggregate-setter)",
+      "7:linteffect(no-direct-aggregate-mutation)",
+      "8:linteffect(no-direct-aggregate-mutation)",
+      "9:linteffect(no-aggregate-state-overlay)",
+    ]);
+    expect(inspect(source, configured([]))).toEqual([]);
+    expect(inspect(source, configured(["*.ts"]), "main.ts")).toEqual([]);
+    expect(inspect(source, rules)).toEqual([]);
+  });
+
+  it("keeps owned transitions, drafts, projections and shadowed helpers clean", () => {
+    const source = `import { Effect } from "effect";
+/** @aggregate */
+class Wallet {
+  balance = 1;
+  private setBalance(next: number) { this.balance = next; }
+  protected set amount(next: number) { this.balance = next; }
+  setLimit(next: number) { if (next > 0) this.balance = next; }
+  static reset(wallet: Wallet) { wallet.balance = 0; }
+  add() { this.balance++; }
+}
+/** A draft of the @aggregate Wallet. */
+class Draft {
+  balance = 1;
+  setBalance(next: number) { this.balance = next; }
+}
+function project(wallet: Wallet, draft: Draft, Object: any) {
+  wallet.add();
+  draft.balance++;
+  Object.assign(wallet, draft);
+  const clone = { ...wallet };
+  const view = { ...wallet, label: "Available" };
+  const defaults = { balance: 0, ...wallet };
+  const copy = { ...draft, balance: 1 };
+  const shadow = (wallet: Draft) => wallet.balance++;
+  wallet["balance"]++;
+  return { ...wallet, ["balance"]: 0 };
+}`;
+    expect(inspect(source)).toEqual(["25:linteffect(no-direct-aggregate-mutation)", "26:linteffect(no-aggregate-state-overlay)"]);
+  });
+
+  it("checks constructor properties and setter fields without flagging additive literals", () => {
+    const source = `import { Effect } from "effect";
+/**
+ * @aggregate
+ */
+export class Basket {
+  constructor(public quantity = 0) {}
+  setQuantity = (next: number) => this.quantity = next;
+  #setValue(next: number) { this.quantity = next; }
+  set validated(next: number) { this.quantity = Math.max(0, next); }
+}
+const basket: Basket = new Basket();
+const display = { ...basket, ...{ label: "Quantity" } };
+const copy = Object.assign({}, basket);
+const replacement = { ...basket, quantity: 0 };
+const override = Object.assign({}, basket, { quantity: 10 });
+const key = "x";
+const unproven = { ...basket, [key]: "y" };`;
+    expect(inspect(source)).toEqual([
+      "14:linteffect(no-aggregate-state-overlay)", "15:linteffect(no-aggregate-state-overlay)",
+      "7:linteffect(no-public-aggregate-setter)",
+    ]);
+  });
+
+  it("reports the actual overwrite once, not each wrapper that copies it", () => {
+    const source = `import { Effect } from "effect";
+/** @aggregate */
+type Invoice = { amount: number };
+const review = (invoice: Invoice) => ({
+  ...{ ...invoice, amount: 0 }
+});
+const copy = (invoice: Invoice) => Object.assign({},
+  { ...invoice, amount: 0 }
+);`;
+    expect(inspect(source)).toEqual(["5:linteffect(no-aggregate-state-overlay)", "8:linteffect(no-aggregate-state-overlay)"]);
+  });
 
   it("distinguishes local declarations from shadowed names and unproven brands", () => {
     const source = `

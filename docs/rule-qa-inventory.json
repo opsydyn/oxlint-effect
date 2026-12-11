@@ -1,4 +1,7 @@
 {
+  "no-direct-aggregate-mutation": "roadmap/17-ddd-enforcement/README.md",
+  "no-aggregate-state-overlay": "roadmap/17-ddd-enforcement/README.md",
+  "no-public-aggregate-setter": "roadmap/17-ddd-enforcement/README.md",
   "no-optional-state-payload": "roadmap/17-ddd-enforcement/README.md",
   "no-state-boolean-cluster": "roadmap/17-ddd-enforcement/README.md",
   "require-exhaustive-domain-match": "roadmap/17-ddd-enforcement/README.md",

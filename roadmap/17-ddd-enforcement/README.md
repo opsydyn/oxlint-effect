@@ -47,18 +47,27 @@ helpers and inferred contracts remain outside these syntax-based checks.
 | [x] | `linteffect/no-state-boolean-cluster` | Conflicting lifecycle flags on a TypeScript or Effect Schema record. |
 | [x] | `linteffect/require-exhaustive-domain-match` | Direct tag or literal cases with a fallback over a locally closed union. |
 
-The strict preset now contains 28 rules. See [trigger boundaries](../../README.md#representable-states),
+See [trigger boundaries](../../README.md#representable-states),
 [ADR 0008](../../docs/adr/0008-representable-states.md), and annotated
 [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/states.bad.ts)
 and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/states.bad.ts)
 cases. Intentional metadata, independent flags and open inputs are controls.
-Next: Aggregate Integrity. Six groups (18 proposed rules) remain.
 
 ## 3. Aggregate Integrity
 
-- [ ] `no-direct-aggregate-mutation`: write to known aggregate state outside its owner.
-- [ ] `no-aggregate-state-overlay`: bypassing transitions through an unchecked overlay.
-- [ ] `no-public-aggregate-setter`: exposing unrestricted writes to protected state.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-direct-aggregate-mutation` | External field and collection writes on a known aggregate. |
+| [x] | `linteffect/no-aggregate-state-overlay` | Overriding visible aggregate fields or applying a later opaque patch. |
+| [x] | `linteffect/no-public-aggregate-setter` | Public setters forwarding an input directly into aggregate state. |
+
+The 31-rule strict preset uses [explicit ownership](../../README.md#aggregate-integrity):
+mark local declarations with `@aggregate` or configure `aggregateTypes`.
+See [ADR 0009](../../docs/adr/0009-aggregate-integrity.md) and the
+[Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/aggregates.bad.ts)
+and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/aggregates.bad.ts)
+cases. Verify clean projections, editable drafts and repeat approval rejection.
+Next: Bounded Contexts. Five groups (15 proposed rules) remain.
 
 ## 4. Bounded Contexts
 

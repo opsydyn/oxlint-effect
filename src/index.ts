@@ -5948,6 +5948,7 @@ const noStringSentinelConst = defineRule({
 
 const domainPathOptions = { domainPaths: { type: "array", items: { type: "string" } } } as const;
 const domainBoundaryOptions = { ...domainPathOptions, ...boundaryPathOptionsSchema[0].properties };
+const aggregateOptions = { ...domainBoundaryOptions, aggregateTypes: domainPathOptions.domainPaths };
 
 function inDomain(context: OxlintContext): boolean {
   const paths = stringArrayOption(rulePathOptions(context), "domainPaths");
@@ -5962,13 +5963,12 @@ function createDomainRule(
   visitors: string[],
   match: (node: unknown, context: OxlintContext) => boolean | unknown[],
   message: string,
-  excludeBoundaries = false,
+  properties = domainPathOptions,
 ) {
-  const properties = excludeBoundaries ? domainBoundaryOptions : domainPathOptions;
   return defineRule({
     meta: { schema: [{ type: "object", properties, additionalProperties: false }] },
     create(context: OxlintContext) {
-      if (!inDomain(context) || (excludeBoundaries && isBoundaryPath(context))) return {};
+      if (!inDomain(context) || ("boundaryPaths" in properties && isBoundaryPath(context))) return {};
       const check = (node: unknown) => {
         const result = match(node, context);
         if (Array.isArray(result)) {
@@ -6036,7 +6036,7 @@ const noDomainBrandAssertion = createDomainRule(
   ["TSAsExpression", "TSTypeAssertion"],
   (node, context) => isObjectValue(node) && brandedType(node.typeAnnotation, context),
   "A cast bypasses the domain brand. Decode untrusted input or use the branded constructor.",
-  true,
+  domainBoundaryOptions,
 );
 
 function schemaFields(node: unknown, context: OxlintContext): Node[] {
@@ -6053,7 +6053,7 @@ const noRawSchemaDomainId = createDomainRule(
     /(?:^id|Id|ID|_id)$/.test(staticKey(field.key, field.computed) ?? "") &&
     ["String", "Number", "BigInt"].some(name => isEffectSchemaMember(context, field.value, name))),
   "A raw schema ID is interchangeable with other IDs. Use a branded schema and keep wire primitives at the boundary.",
-  true,
+  domainBoundaryOptions,
 );
 
 function bindingAnnotation(node: unknown, context: OxlintContext) {
@@ -6086,7 +6086,7 @@ const noPrimitiveDomainReturn = createDomainRule(
     return leaks ? [result] : [];
   }),
   "This public return type erases a domain brand. Preserve the branded type or infer it.",
-  true,
+  domainBoundaryOptions,
 );
 
 const stateDeclarations = ["TSInterfaceDeclaration", "TSTypeLiteral", "CallExpression"];
@@ -6164,7 +6164,7 @@ const noOptionalStatePayload = createDomainRule(
     });
   },
   "Make this payload required on its own state variant.",
-  true,
+  domainBoundaryOptions,
 );
 
 const exclusiveStates = [
@@ -6187,7 +6187,7 @@ const noStateBooleanCluster = createDomainRule(
     return exclusiveStates.some(group => group.filter(flag => flags.has(flag)).length > 1);
   },
   "Use a tagged union for mutually exclusive lifecycle flags.",
-  true,
+  domainBoundaryOptions,
 );
 
 const requireExhaustiveDomainMatch = createDomainRule(
@@ -6211,7 +6211,136 @@ const requireExhaustiveDomainMatch = createDomainRule(
     return stateVariants(type, context, tagged).length ? [fallback] : [];
   },
   "Handle each variant explicitly. Use Match.exhaustive instead of Match.orElse.",
-  true,
+  domainBoundaryOptions,
+);
+
+// Only a declaration tag or an explicitly configured module binding identifies
+// an aggregate. An inner type with the same spelling does not inherit the policy.
+function aggregateDeclaration(decl: Node, context: OxlintContext): boolean {
+  const parent = decl.parent as Node;
+  const site = parent.type === "ExportNamedDeclaration" || parent.type === "ExportDefaultDeclaration" ? parent : decl;
+  const imported = parent.type === "ImportDeclaration";
+  const name = imported ? decl.local : decl.id;
+  if ((imported || (site.parent as Node).type === "Program") && isIdentifier(name) &&
+      stringArrayOption(rulePathOptions(context), "aggregateTypes")?.includes(name.name)) return true;
+  if (imported) return false;
+  const doc = context.sourceCode.getCommentsBefore(site as unknown as ESTree.Node).at(-1);
+  return doc?.type === "Block" && doc.value.startsWith("*") && /^\s*\*+\s*@aggregate(?:\s|$)/m.test(doc.value);
+}
+
+function aggregateOf(value: unknown, context: OxlintContext) {
+  if (!isIdentifier(value)) return undefined;
+  const type = unwrapTypeAnnotation(bindingAnnotation(value, context));
+  const init = type ? undefined : domainDeclaration(value, "VariableDeclarator", context)?.init;
+  const name = type?.type === "TSTypeReference" ? type.typeName
+    : isObjectValue(init) && init.type === "NewExpression" ? init.callee : undefined;
+  if (!isIdentifier(name)) return undefined;
+  for (const def of lexicalBinding(name, context)?.defs ?? []) {
+    const decl = def.node as unknown as Node;
+    if ((def.type === "ImportBinding" || decl.type === "ClassDeclaration" ||
+         decl.type === "TSInterfaceDeclaration" || decl.type === "TSTypeAliasDeclaration") &&
+        aggregateDeclaration(decl, context)) return decl;
+  }
+  return undefined;
+}
+
+function objectAssignArgs(node: Node, context: OxlintContext) {
+  const callee = node.callee;
+  return isMemberExpressionNode(callee) && isNamedMemberProperty(callee, "assign") &&
+    isGlobalConstructor(callee.object, "Object", context) ? node.arguments as Node[] : undefined;
+}
+
+const noDirectAggregateMutation = createDomainRule(
+  ["AssignmentExpression", "UpdateExpression", "UnaryExpression", "CallExpression"],
+  (node, context) => {
+    if (!isObjectValue(node) || (node.type === "UnaryExpression" && node.operator !== "delete")) return false;
+    let target = node.left ?? node.argument;
+    if (node.type === "CallExpression") {
+      const callee = node.callee;
+      if (!isMemberExpressionNode(callee)) return false;
+      const args = objectAssignArgs(node, context);
+      if (args && args.length > 1) target = args[0];
+      else if (isMemberExpressionNode(callee.object) &&
+          mutatingCollectionMethods.has(staticKey(callee.property, callee.computed) ?? "")) target = callee.object;
+      else return false;
+    }
+    if (!isMemberExpressionNode(target) && node.type !== "CallExpression") return false;
+    while (isMemberExpressionNode(target)) target = target.object;
+    const owner = aggregateOf(target, context);
+    return !!owner && !nodeWithin(node, owner);
+  },
+  "Do not mutate an aggregate from outside its owner. Request a domain transition.",
+  aggregateOptions,
+);
+
+function aggregateFields(decl: Node, context: OxlintContext): Node[] {
+  if (decl.type === "ClassDeclaration") {
+    return ((decl.body as Node).body as Node[]).flatMap(member => {
+      if (member.kind === "constructor") return ((member.value as Node).params as Node[])
+        .filter(p => p.type === "TSParameterProperty").map(p => ({ key: (p.parameter as Node).left ?? p.parameter }));
+      return member.type === "PropertyDefinition" && !member.static ? [member] : [];
+    });
+  }
+  const type = decl.typeAnnotation as Node | undefined;
+  const fields = typeMembers(type ?? decl);
+  if (fields.length || !type) return fields as Node[];
+  return schemaFields(domainDeclaration(schemaTypeName(type, context), "VariableDeclarator", context)?.init, context);
+}
+
+function overwritesAggregate(part: Node, keys: Set<string>): boolean {
+  if (part.type === "SpreadElement") {
+    const source = part.argument as Node;
+    return source.type !== "ObjectExpression" ||
+      (source.properties as Node[]).some(field => overwritesAggregate(field, keys));
+  }
+  const key = staticKey(part.key, part.computed);
+  return key !== undefined && keys.has(key);
+}
+
+const noAggregateStateOverlay = createDomainRule(
+  ["ObjectExpression", "CallExpression"],
+  (node, context) => {
+    if (!isObjectValue(node)) return false;
+    let parts = node.properties as Node[];
+    if (node.type === "CallExpression") {
+      const args = objectAssignArgs(node, context);
+      if (args?.[0]?.type !== "ObjectExpression" || (args[0].properties as Node[]).length) return false;
+      parts = args.slice(1).map(argument => ({ type: "SpreadElement", argument }));
+    }
+    // Only inspect nested literal keys after a direct aggregate source.
+    // Inner overlays have their own visitor; copying them is not another write.
+    let keys: Set<string> | undefined;
+    for (const part of parts) {
+      if (keys) {
+        if (overwritesAggregate(part, keys)) return true;
+      } else if (part.type === "SpreadElement") {
+        const owner = aggregateOf(part.argument, context);
+        if (owner) keys = new Set(aggregateFields(owner, context).flatMap(f => staticKey(f.key, f.computed) ?? []));
+      }
+    }
+    return false;
+  },
+  "An unchecked patch can overwrite aggregate state. Rebuild it through a validated transition.",
+  aggregateOptions,
+);
+
+const noPublicAggregateSetter = createDomainRule(
+  ["MethodDefinition", "PropertyDefinition"],
+  (node, context) => {
+    if (!isObjectValue(node) || node.static || node.accessibility === "private" || node.accessibility === "protected" ||
+        (node.key as Node).type === "PrivateIdentifier" ||
+        (node.kind !== "set" && !/^set[A-Z_]/.test(staticKey(node.key, node.computed) ?? ""))) return false;
+    const fn = node.value;
+    if (!isObjectValue(fn) || !Array.isArray(fn.params) || fn.params.length !== 1 || !isIdentifier(fn.params[0])) return false;
+    const body = fn.body as Node;
+    const write = Array.isArray(body?.body) && body.body.length === 1 ? body.body[0].expression : body;
+    const owner = (node.parent as Node).parent as Node;
+    return write?.type === "AssignmentExpression" && write.operator === "=" &&
+      write.left.type === "MemberExpression" && write.left.object.type === "ThisExpression" &&
+      isIdentifier(write.right, fn.params[0].name) && owner.type === "ClassDeclaration" && aggregateDeclaration(owner, context);
+  },
+  "A public setter bypasses aggregate invariants. Expose a guarded domain operation instead.",
+  aggregateOptions,
 );
 
 const noRawDomainIdAlias = createDomainRule(
@@ -6566,7 +6695,7 @@ const noNewDateInDomainLogic = createDomainRule(
   ["NewExpression"],
   (node, context) => isObjectValue(node) && isGlobalConstructor(node.callee, "Date", context),
   "Rule: avoid new Date in Effect domain logic. Use Effect Clock or convert at the boundary.",
-  true,
+  domainBoundaryOptions,
 );
 
 const noOverloadedOptionsObject = createDomainRule(
@@ -7930,6 +8059,9 @@ const rules = {
   "no-optional-state-payload": noOptionalStatePayload,
   "no-state-boolean-cluster": noStateBooleanCluster,
   "require-exhaustive-domain-match": requireExhaustiveDomainMatch,
+  "no-direct-aggregate-mutation": noDirectAggregateMutation,
+  "no-aggregate-state-overlay": noAggregateStateOverlay,
+  "no-public-aggregate-setter": noPublicAggregateSetter,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -8004,6 +8136,9 @@ const strictDomainRuleNames = [
   "no-optional-state-payload",
   "no-state-boolean-cluster",
   "require-exhaustive-domain-match",
+  "no-direct-aggregate-mutation",
+  "no-aggregate-state-overlay",
+  "no-public-aggregate-setter",
 ] as const satisfies readonly RuleName[];
 
 const strictTestingObservabilityAndQaRuleNames = [
@@ -8065,6 +8200,7 @@ export type EffectRuleOptions = {
   boundaryPaths?: readonly string[];
   configPaths?: readonly string[];
   domainPaths?: readonly string[];
+  aggregateTypes?: readonly string[];
   schemaFlagPairs?: readonly (readonly [string, string])[];
 };
 export type EffectRuleEntry = "error" | ["error", EffectRuleOptions];

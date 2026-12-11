@@ -278,8 +278,9 @@ or `effect3.dddRules`. The following controls are version-selected:
 
 Use `dddStrict` or `dddStrictRules` for Effect 4; legacy uses
 `effect3.dddStrict` or `effect3.dddStrictRules`. The preset includes `ddd`
-plus the three [domain integrity checks](domain-modeling.md#strict-integrity)
-and three [state checks](domain-decisions.md#strict-state-modeling).
+plus three checks each for [domain integrity](domain-modeling.md#strict-integrity),
+[states](domain-decisions.md#strict-state-modeling) and
+[aggregates](domain-modeling.md#aggregate-integrity).
 See the [current examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/qualification/dddStrict)
 and [legacy examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect3-consumer/src/qualification/dddStrict).
 

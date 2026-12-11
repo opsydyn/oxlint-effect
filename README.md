@@ -42,7 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
-- [Strict DDD: domain integrity and state modeling](#strict-ddd)
+- [Strict DDD: integrity, state modeling and aggregates](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -419,7 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus six [integrity and state-modeling checks](#strict-ddd). Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus nine [integrity, state and aggregate checks](#strict-ddd). Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1047,8 +1047,9 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** The 28-rule `dddStrict` preset includes all 22
-`ddd` rules, three integrity checks and three state-modeling checks.
+**Next minor after 2.6.0.** The 31-rule `dddStrict` preset includes all 22
+`ddd` rules and three checks each for domain integrity, [representable states](#representable-states)
+and [aggregate integrity](#aggregate-integrity).
 Existing `ddd`, `domainModeling`, `recommended` and
 `typeAware` selections are unchanged. Both majors' `allRules` include the
 additions. To apply the entire preset only to the domain:
@@ -1076,6 +1077,9 @@ to enable `ddd` separately.
 | `linteffect/no-optional-state-payload` | A closed discriminator with optional state data, such as `approvedBy?` on a pending/approved record. | Require the field on the variant that owns it. Keep independent metadata optional. |
 | `linteffect/no-state-boolean-cluster` | Conflicting lifecycle booleans such as `isApproved` and `isRejected` on one model. | Use a single state or a tagged union when the flags are mutually exclusive. |
 | `linteffect/require-exhaustive-domain-match` | A final `Match.orElse` after literal or tag cases on a locally known closed union. | Name each case and end with `Match.exhaustive`; keep genuine fallbacks on open input. |
+| `linteffect/no-direct-aggregate-mutation` | External writes such as `order.state = next`, `order.lines.push(line)` or `Object.assign(order, patch)`. | Ask the aggregate to perform a transition. |
+| `linteffect/no-aggregate-state-overlay` | Replacing a known aggregate field or applying an opaque patch after a spread or in `Object.assign({}, order, patch)`. | Validate the change and construct the next state explicitly. |
+| `linteffect/no-public-aggregate-setter` | A public instance setter or `setX` member that only copies its parameter into `this`. | Expose an operation such as `approve()` that enforces the invariant. |
 
 ```ts
 import { Schema } from "effect";
@@ -1111,7 +1115,7 @@ rules: {
 
 These options affect that rule only. A DTO and a domain schema can have
 identical syntax. Select files explicitly rather than relying on a DTO suffix.
-The detectors resolve Effect imports and local declarations, including
+The brand detectors resolve Effect imports and local declarations, including
 `typeof OrderId.Type`, `Schema.Schema.Type<typeof OrderId>` and intersections
 with `Brand.Brand`. They do not follow imported domain types, arbitrary
 aliases, spreads or helper calls. The return check looks at direct exported
@@ -1121,7 +1125,7 @@ bindings or `.make(...)` results, not business names or formatted strings.
 For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
 explicitly enable native `typescript/no-unsafe-type-assertion` and
 `typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
-These six plugin checks require no type service and do not autofix.
+These nine plugin checks require no type service and do not autofix.
 See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
 or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
@@ -1175,7 +1179,63 @@ See [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/st
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/states.good.ts),
 or [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/states.bad.ts)
 and [repairs](examples/effect3-consumer/src/qualification/dddStrict/states.good.ts).
-The measured runtime budget is now 34 kB; see [ADR 0008](docs/adr/0008-representable-states.md).
+
+#### Aggregate Integrity
+
+Mark the **owner** of an invariant, not its editable draft or transport DTO.
+Add a JSDoc `@aggregate` tag on a local class, interface or type alias.
+The normal Effect import or `domainPaths` gate still applies.
+
+```ts
+import { Effect } from "effect";
+
+/** @aggregate */
+export class Order {
+  private constructor(readonly revision: number) {}
+  static open() { return new Order(0); }
+
+  revise(expected: number) {
+    return this.revision === expected
+      ? Effect.succeed(new Order(expected + 1))
+      : Effect.fail({ _tag: "RevisionConflict" } as const);
+  }
+}
+
+const order: Order = Order.open();
+// Avoid: const changed = { ...order, revision: 99 };
+export const changed = order.revise(0);
+```
+
+The marker is local. For an imported type, specify its **local binding name**
+in `aggregateTypes` on each desired rule. This also selects unmarked module-level
+declarations. For example, inside an Oxlint override:
+
+```ts
+rules: {
+  ...dddStrict.rules,
+  "linteffect/no-direct-aggregate-mutation": ["error", { aggregateTypes: ["Order"] }],
+  "linteffect/no-aggregate-state-overlay": ["error", { aggregateTypes: ["Order"] }],
+  "linteffect/no-public-aggregate-setter": ["error", { aggregateTypes: ["Order"] }],
+}
+```
+
+- Checks follow directly typed parameters and variables and direct `new Order()`
+  initializers, not factory return types, references copied to aliases or data flow.
+  Class-owned writes, reassignment of a local variable and `order.add()` are
+  distinct from outside field writes, updates, deletes and collection mutators.
+- A clone or a new display field stays clean. Static replacements require a
+  visible field on a class, record or local Struct-derived type. Imported
+  shapes are opaque: later patch spreads can still be flagged, but individual
+  keys cannot be verified. A spread patch can be legitimate; review it.
+- Only direct, single-assignment setters are checked. Private, protected,
+  static, guarded and transformed writes are outside this check. A clean
+  lint result does not prove the transition is valid.
+
+See [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/aggregates.bad.ts)
+and [repairs](examples/effect4-consumer/src/qualification/dddStrict/aggregates.good.ts),
+or [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/aggregates.bad.ts)
+and [repairs](examples/effect3-consumer/src/qualification/dddStrict/aggregates.good.ts).
+The measured runtime budget is 35 kB; see [ADR 0009](docs/adr/0009-aggregate-integrity.md).
 
 ### Error Modeling
 

@@ -1,5 +1,65 @@
 [
   {
+    "rule": "no-direct-aggregate-mutation",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "External assignments, updates, delete, member collection writes and Object.assign on marked aggregates. Owner transitions and editable drafts stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/aggregates.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/aggregates.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/aggregates.bad.ts": {
+        "linteffect/no-direct-aggregate-mutation": 6
+      }
+    },
+    "runtime": "src/qualification/dddStrict/aggregates.contracts.ts"
+  },
+  {
+    "rule": "no-aggregate-state-overlay",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Object spread and Object.assign patches on marked TypeScript and Schema models. Pure copies and projections adding a distinct key stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/aggregates.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/aggregates.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/aggregates.bad.ts": {
+        "linteffect/no-aggregate-state-overlay": 4
+      }
+    },
+    "runtime": "src/qualification/dddStrict/aggregates.contracts.ts"
+  },
+  {
+    "rule": "no-public-aggregate-setter",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Public accessors and setX methods directly assigning input to aggregate fields. Private and guarded operations and draft setters stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/aggregates.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/aggregates.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/aggregates.bad.ts": {
+        "linteffect/no-public-aggregate-setter": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/aggregates.contracts.ts"
+  },
+  {
     "rule": "no-optional-state-payload",
     "version": 3,
     "classification": "unchanged",
