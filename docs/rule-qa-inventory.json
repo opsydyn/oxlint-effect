@@ -1,4 +1,7 @@
 {
+  "no-domain-ambient-io": "roadmap/17-ddd-enforcement/README.md",
+  "no-domain-nondeterminism": "roadmap/17-ddd-enforcement/README.md",
+  "no-runtime-in-domain": "roadmap/17-ddd-enforcement/README.md",
   "no-cross-context-internal-import": "roadmap/17-ddd-enforcement/README.md",
   "no-infrastructure-in-domain": "roadmap/17-ddd-enforcement/README.md",
   "no-transport-model-in-domain": "roadmap/17-ddd-enforcement/README.md",

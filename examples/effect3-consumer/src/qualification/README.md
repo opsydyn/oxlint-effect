@@ -145,7 +145,14 @@ frontend/backend application. Package size and release closure are separate gate
 
 ## dddStrict
 
-The strict preset adds 12 integrity, state, aggregate and context rules to the 22-rule `ddd` set.
+The strict preset adds 15 integrity, state, aggregate, context and decision rules to the 22-rule `ddd` set.
+
+[Decision failures](dddStrict/domain/approval.bad.ts) cover ambient I/O,
+time, randomness, identity and execution. The [repair](dddStrict/domain/approval.good.ts)
+accepts explicit facts and returns an Effect. [Compiler controls](dddStrict/domain/approval.types.ts)
+reject missing inputs. [Runtime checks](dddStrict/approval.contracts.ts)
+verify replay and expiry at the exact deadline.
+
 [Failures](dddStrict/integrity.bad.ts) cover casts, raw schema IDs and
 primitive return annotations. [Repairs](dddStrict/integrity.good.ts) preserve
 brands. The [wire control](dddStrict/main.ts) stays at the application boundary.

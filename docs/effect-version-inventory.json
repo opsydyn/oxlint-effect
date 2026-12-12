@@ -1,4 +1,49 @@
 {
+  "no-domain-ambient-io": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Ambient fetch, console and process.env; inject facts instead.",
+      "Both packed majors: 3 findings in src/qualification/dddStrict/domain/approval.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-domain-nondeterminism": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Ambient time, randomness and UUID generation; replay the same inputs.",
+      "Both packed majors: 3 findings in src/qualification/dddStrict/domain/approval.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-runtime-in-domain": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Direct and aliased Effect runners plus applied context or runtime factories. Returning an Effect stays clean.",
+      "Both packed majors: 3 findings in src/qualification/dddStrict/domain/approval.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-cross-context-internal-import": {
     "sensitive": false,
     "applicability": {

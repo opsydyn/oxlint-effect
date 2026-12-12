@@ -76,19 +76,25 @@ cases. Verify clean projections, editable drafts and repeat approval rejection.
 | [x] | `linteffect/no-infrastructure-in-domain` | Dependencies from a domain model to infrastructure modules. |
 | [x] | `linteffect/no-transport-model-in-domain` | Wire contract dependencies, including type-only imports and inline import types. |
 
-The 34-rule preset supports [configured context roots and layer paths](../../README.md#bounded-contexts).
+The preset supports [configured context roots and layer paths](../../README.md#bounded-contexts).
 See [ADR 0010](../../docs/adr/0010-bounded-contexts.md), the
 [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/contexts)
 and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/contexts)
 examples. Public imports, same-context access, injected persistence and
 boundary translation are clean controls. Transitive imports remain review-only.
-Next: Pure Decisions. Four groups (12 proposed rules) remain.
 
 ## 5. Pure Decisions
 
-- [ ] `no-domain-ambient-io`: explicit I/O boundaries for otherwise pure decisions.
-- [ ] `no-domain-nondeterminism`: supply time, randomness and identity explicitly.
-- [ ] `no-runtime-in-domain`: keep Effect execution at the application boundary.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-domain-ambient-io` | Direct ambient I/O and environment access in decisions. |
+| [x] | `linteffect/no-domain-nondeterminism` | Global time, randomness and identity calls. |
+| [x] | `linteffect/no-runtime-in-domain` | Imported Effect runners and applied context or runtime factories. |
+
+See [scope and limits](../../README.md#pure-decisions), [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/domain)
+and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domain) examples.
+The 37-rule strict preset leaves supplied facts and deferred runners clean.
+Next: Error Contracts. Three groups (nine proposed rules) remain.
 
 ## 6. Error Contracts
 

@@ -42,7 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
-- [Strict DDD: integrity, states, aggregates and bounded contexts](#strict-ddd)
+- [Strict DDD: integrity, states, aggregates, contexts and pure decisions](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -419,7 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus 12 [integrity, state, aggregate and context checks](#strict-ddd). Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus 15 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1047,9 +1047,10 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** The 34-rule `dddStrict` preset includes all 22
+**Next minor after 2.6.0.** The 37-rule `dddStrict` preset includes all 22
 `ddd` rules and three checks each for domain integrity, [representable states](#representable-states),
-[aggregate integrity](#aggregate-integrity) and [bounded contexts](#bounded-contexts).
+[aggregate integrity](#aggregate-integrity), [bounded contexts](#bounded-contexts)
+and [pure decisions](#pure-decisions).
 Existing `ddd`, `domainModeling`, `recommended` and
 `typeAware` selections are unchanged. Both majors' `allRules` include the
 additions. To apply the entire preset only to the domain:
@@ -1083,6 +1084,9 @@ to enable `ddd` separately.
 | `linteffect/no-cross-context-internal-import` | Orders reaches into `contexts/billing/internal` through an import or re-export. | Import Billing's public API. Its own modules can still use its internals. |
 | `linteffect/no-infrastructure-in-domain` | Domain code depends on an infrastructure module, including its types. | Define a port in the model and supply the adapter at the application boundary. |
 | `linteffect/no-transport-model-in-domain` | Domain code imports a wire model, including a type-only dependency. | Decode the input at the edge and pass a domain value to the operation. |
+| `linteffect/no-domain-ambient-io` | Global fetch, logging, storage, timers or environment access. | Read facts and perform I/O at the edge. |
+| `linteffect/no-domain-nondeterminism` | Ambient time, randomness or identity generation. | Supply those values as inputs so a decision can be replayed. |
+| `linteffect/no-runtime-in-domain` | Executing an Effect inside the domain. | Return the Effect and run it at the application boundary. |
 
 ```ts
 import { Schema } from "effect";
@@ -1128,7 +1132,7 @@ bindings or `.make(...)` results, not business names or formatted strings.
 For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
 explicitly enable native `typescript/no-unsafe-type-assertion` and
 `typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
-These 12 plugin checks require no type service and do not autofix.
+These 15 plugin checks require no type service and do not autofix.
 See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
 or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
@@ -1296,6 +1300,42 @@ Compare the [Effect 4 failure](examples/effect4-consumer/src/qualification/dddSt
 and [handler](examples/effect4-consumer/src/qualification/dddStrict/contexts/orders/handler.ts)
 with the [Effect 3 examples](examples/effect3-consumer/src/qualification/dddStrict/contexts).
 See [ADR 0010](docs/adr/0010-bounded-contexts.md) for decisions and the 36 kB runtime budget.
+
+#### Pure Decisions
+
+For example, replace `Date.now() < expires` with a comparison against a
+supplied timestamp. A caller can then replay the decision at the exact expiry
+instant. Return the description of the outcome instead of running it:
+
+```ts
+import { Effect } from "effect";
+
+export const approve = (at: number, expires: number) =>
+  at < expires ? Effect.succeed(at) : Effect.fail({ _tag: "Expired" } as const);
+```
+
+By default each rule requires both an Effect ecosystem import and a file
+under `domain/`. For pure TypeScript or another layout, set `domainPaths`
+on each rule, e.g. `["error", { domainPaths: ["src/decisions/**"] }]`.
+This replaces both conditions. `boundaryPaths` exclusions still win.
+
+- I/O covers direct `fetch`, `setTimeout`, `setInterval`, console log/info/debug/warn/error/trace,
+  local/session storage getItem/setItem/removeItem/clear and `process.env`.
+- Nondeterminism covers `Date()`, `Date.now()`, `performance.now()`, `Math.random()`,
+  `crypto.randomUUID()` and `crypto.getRandomValues()`. The existing
+  `no-new-date-in-domain-logic` handles constructors separately. Both global
+  checks recognize `globalThis` and skip shadowed bindings.
+- Runtime checks recognize imported Effect runners (runSync, runPromise,
+  both Exit variants, runFork and runCallback), including import aliases,
+  applied Effect 4 `run*With(context)(program)` and legacy
+  `Runtime.run*(runtime)(program)`. Creating a runner is not execution.
+
+These syntax checks also see direct calls inside callbacks. They do not
+follow stored runners, arbitrary wrappers or data flow, or prove purity.
+Compare [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/domain/approval.bad.ts)
+and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/approval.good.ts)
+with [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/approval.bad.ts)
+and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/approval.good.ts).
 
 ### Error Modeling
 

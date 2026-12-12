@@ -1,5 +1,65 @@
 [
   {
+    "rule": "no-domain-ambient-io",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Ambient fetch, console and process.env; inject facts instead."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/approval.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/approval.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/approval.bad.ts": {
+        "linteffect/no-domain-ambient-io": 3
+      }
+    },
+    "runtime": "src/qualification/dddStrict/approval.contracts.ts"
+  },
+  {
+    "rule": "no-domain-nondeterminism",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Ambient time, randomness and UUID generation; replay the same inputs."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/approval.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/approval.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/approval.bad.ts": {
+        "linteffect/no-domain-nondeterminism": 3
+      }
+    },
+    "runtime": "src/qualification/dddStrict/approval.contracts.ts"
+  },
+  {
+    "rule": "no-runtime-in-domain",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Direct and aliased Effect runners plus applied context or runtime factories. Returning an Effect stays clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/approval.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/approval.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/approval.bad.ts": {
+        "linteffect/no-runtime-in-domain": 3
+      }
+    },
+    "runtime": "src/qualification/dddStrict/approval.contracts.ts"
+  },
+  {
     "rule": "no-cross-context-internal-import",
     "version": 3,
     "classification": "unchanged",

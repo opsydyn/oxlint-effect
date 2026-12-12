@@ -22,7 +22,7 @@ raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
 `ddd` preset plus three checks each for integrity,
 [states](domain-decisions.md#strict-state-modeling), [aggregates](#aggregate-integrity)
-and [bounded contexts](#bounded-contexts).
+and [bounded contexts](#bounded-contexts), plus [pure decisions](#pure-decisions).
 Confirm the installed version and
 the selected domain paths before changing code. Keep deliberate wire
 conversion at an explicit boundary, outside the domain override.
@@ -60,6 +60,14 @@ Check the importer, normalized target and configured paths. A word like
 - `no-transport-model-in-domain`: decode the external shape before passing
   values into the model. Test valid and invalid input. An `import type`
   dependency still couples the contracts.
+
+## Pure Decisions
+
+For `no-domain-ambient-io`, move I/O to the caller and pass the facts in.
+For `no-domain-nondeterminism`, supply the timestamp, random draw or identity
+without changing how often it is sampled. For `no-runtime-in-domain`, return
+the Effect to the application boundary. Retain the failure channel and test
+replay, including exact threshold values. Do not introduce a hidden runner.
 
 ## Repair Decisions
 

@@ -12,6 +12,7 @@ const additions = [
   "no-domain-brand-assertion", "no-raw-schema-domain-id", "no-primitive-domain-return",
   "no-optional-state-payload", "no-state-boolean-cluster", "require-exhaustive-domain-match",
   ...aggregates, ...contexts,
+  "no-domain-ambient-io", "no-domain-nondeterminism", "no-runtime-in-domain",
 ];
 const rules = Object.fromEntries(additions.map(id => [`linteffect/${id}`, "error"]));
 
@@ -56,6 +57,7 @@ describe("strict domain models", () => {
 
     it.each([
       ["integrity", 9], ["states", 11], ["aggregates", 12], ["contexts/orders/domain/submit", 6],
+      ["domain/approval", 9],
     ] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
       const read = (file: string) => readFileSync(join(root, `examples/effect${major}-consumer/src/qualification/dddStrict`, file), "utf8");
       const bad = read(`${pair}.bad.ts`);
@@ -70,6 +72,42 @@ describe("strict domain models", () => {
       expect(inspect(bad, policy.dddRules, `${pair}.bad.ts`)).toEqual([]);
     });
   }
+
+  it("distinguishes ambient decisions from injected lookalikes and deferred runners", () => {
+    const source = `import * as Fx from "effect";
+import * as E from "effect/Effect";
+const run = E.runSyncWith(ctx);
+function injected(Date: any, Math: any, fetch: any, process: any, E: any) {
+  return [Date.now(), Math.random(), fetch(url), process.env, E.runSync(task)];
+}
+const adapter = { runSync: work, fetch: request };
+adapter.runSync(adapter.fetch(url));
+Fx.Effect.runSyncWith(ctx)(task);
+E["runFork"](task);
+globalThis.fetch(url);
+Date();
+performance.now();
+crypto.getRandomValues(bytes);
+localStorage.getItem(key);
+setTimeout(work, 10);
+new Date(0);
+import { Runtime as R } from "effect";
+const legacy = R.runSync(runtime);
+R.runSync(runtime)(task);`;
+    expect(inspect(source, rules, "domain/decision.ts")).toEqual([
+      "10:linteffect(no-runtime-in-domain)", "11:linteffect(no-domain-ambient-io)",
+      "12:linteffect(no-domain-nondeterminism)", "13:linteffect(no-domain-nondeterminism)",
+      "14:linteffect(no-domain-nondeterminism)", "15:linteffect(no-domain-ambient-io)",
+      "16:linteffect(no-domain-ambient-io)", "20:linteffect(no-runtime-in-domain)",
+      "9:linteffect(no-runtime-in-domain)",
+    ]);
+    expect(inspect(source, rules, "domain/main.ts")).toEqual([]);
+    expect(inspect(source, rules, "adapter.ts")).toEqual([]);
+    const pure = "const decide = () => Math.random();";
+    expect(inspect(pure, rules, "domain/decision.ts")).toEqual([]);
+    const selected = { "linteffect/no-domain-nondeterminism": ["error", { domainPaths: ["model/**"] }] };
+    expect(inspect(pure, selected, "model/decision.ts")).toEqual(["1:linteffect(no-domain-nondeterminism)"]);
+  });
 
   it("normalizes relative paths and checks module edges, not arbitrary strings or similarly named folders", () => {
     const source = `import { Effect } from "effect";

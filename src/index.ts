@@ -5446,7 +5446,7 @@ function isGlobalConstructor(node: unknown, name: string, context: OxlintContext
 function isEffectExport(
   context: OxlintContext,
   node: unknown,
-  module: "Effect" | "Schema" | "Brand" | "Match",
+  module: "Effect" | "Runtime" | "Schema" | "Brand" | "Match",
   name: string,
   typePosition = false,
 ): boolean {
@@ -5965,11 +5965,13 @@ function createDomainRule(
   match: (node: unknown, context: OxlintContext) => boolean | unknown[],
   message: string,
   properties = domainPathOptions,
+  domainFolderOnly = false,
 ) {
   return defineRule({
     meta: { schema: [{ type: "object", properties, additionalProperties: false }] },
     create(context: OxlintContext) {
       if (!inDomain(context) || ("boundaryPaths" in properties && isBoundaryPath(context))) return {};
+      if (domainFolderOnly && !rulePathOptions(context).domainPaths && !pathMatchesPattern(context.filename, "domain/**")) return {};
       const check = (node: unknown) => {
         const result = match(node, context);
         if (Array.isArray(result)) {
@@ -6377,14 +6379,13 @@ function domainImportRule(
         const dependency = contextAddress(target, patterns);
         return !!owner && dependency?.area === "internal" && dependency.name !== owner.name;
       }
-      // An Effect import alone does not turn the adapter itself into a model.
-      if (!options.domainPaths && !pathMatchesPattern(from, "domain/**")) return false;
       // A shared ancestor named "infrastructure" is not a dependency.
       const dependency = configured ? target : posix.relative(directory, target);
       return patterns.some(pattern => pathMatchesPattern(dependency, pattern));
     },
     message,
     { ...domainBoundaryOptions, [option]: domainPathOptions.domainPaths },
+    option !== "contextRoots",
   );
 }
 
@@ -6401,6 +6402,56 @@ const noInfrastructureInDomain = domainImportRule(
 const noTransportModelInDomain = domainImportRule(
   "transportPaths", ["transport/**"],
   "Translate wire models at the boundary. Pass validated domain values to the model.",
+);
+
+function decisionRule(visitors: string[], check: (node: Node, context: OxlintContext) => boolean, message: string) {
+  return createDomainRule(visitors, (node, context) =>
+    isObjectValue(node) && check(node, context), message, domainBoundaryOptions, true);
+}
+
+// Resolve only static chains rooted at an unshadowed global, including globalThis.
+function ambientName(node: unknown, context: OxlintContext): string {
+  const parts: string[] = [];
+  while (isMemberExpressionNode(node)) {
+    const key = staticKey(node.property, node.computed);
+    if (!key || key.includes(".")) return "";
+    parts.unshift(key);
+    node = node.object;
+  }
+  if (!isIdentifier(node) || lexicalBinding(node, context)?.defs.length) return "";
+  if (node.name !== "globalThis") parts.unshift(node.name);
+  return parts.join(".");
+}
+
+const noDomainAmbientIo = decisionRule(
+  ["MemberExpression", "CallExpression"],
+  (node, context) => node.type === "MemberExpression"
+    ? isNamedMemberProperty(node, "env") && ambientName(node, context) === "process.env"
+    : /^(fetch|setTimeout|setInterval|console\.(log|info|debug|warn|error|trace)|(?:local|session)Storage\.(getItem|setItem|removeItem|clear))$/.test(ambientName(node.callee, context)),
+  "Move ambient I/O to the boundary. Pass the resulting facts into the decision.",
+);
+
+const noDomainNondeterminism = decisionRule(
+  ["CallExpression"],
+  (node, context) => /^(Date|Date\.now|performance\.now|Math\.random|crypto\.(randomUUID|getRandomValues))$/.test(ambientName(node.callee, context)),
+  "Supply time, randomness and identity as inputs so the decision can be replayed.",
+);
+
+const noRuntimeInDomain = decisionRule(
+  ["CallExpression"],
+  (node, context) => {
+    if (!isObjectValue(node.callee)) return false;
+    const factory = node.callee.type === "CallExpression";
+    const target = factory ? node.callee.callee : node.callee;
+    if (!isObjectValue(target)) return false;
+    const name = isIdentifier(target) ? importBinding(target, context)?.name : staticKey(target.property, target.computed);
+    if (typeof name !== "string") return false;
+    if (factory && name.endsWith("With")) {
+      return effectRunMethods.has(name.slice(0, -4)) && isEffectExport(context, target, "Effect", name);
+    }
+    return effectRunMethods.has(name) && isEffectExport(context, target, factory ? "Runtime" : "Effect", name);
+  },
+  "Return the Effect from the domain and execute it at the application boundary.",
 );
 
 const noRawDomainIdAlias = createDomainRule(
@@ -8125,6 +8176,9 @@ const rules = {
   "no-cross-context-internal-import": noCrossContextInternalImport,
   "no-infrastructure-in-domain": noInfrastructureInDomain,
   "no-transport-model-in-domain": noTransportModelInDomain,
+  "no-domain-ambient-io": noDomainAmbientIo,
+  "no-domain-nondeterminism": noDomainNondeterminism,
+  "no-runtime-in-domain": noRuntimeInDomain,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -8205,6 +8259,9 @@ const strictDomainRuleNames = [
   "no-cross-context-internal-import",
   "no-infrastructure-in-domain",
   "no-transport-model-in-domain",
+  "no-domain-ambient-io",
+  "no-domain-nondeterminism",
+  "no-runtime-in-domain",
 ] as const satisfies readonly RuleName[];
 
 const strictTestingObservabilityAndQaRuleNames = [
