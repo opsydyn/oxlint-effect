@@ -50,6 +50,7 @@
   "main": "./dist/index.mjs",
   "files": [
     "dist",
+    "CHANGELOG.md",
     "README.md",
     "skills/oxlint-effect"
   ],
