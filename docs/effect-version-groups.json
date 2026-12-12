@@ -3699,6 +3699,72 @@
           ]
         }
       },
+      "no-unvalidated-domain-input": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-unvalidated-domain-input"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-unvalidated-domain-input"
+          ]
+        }
+      },
+      "no-throwing-decoder-in-effect": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-throwing-decoder-in-effect"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-throwing-decoder-in-effect"
+          ]
+        }
+      },
+      "no-schema-import-as-validation": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-schema-import-as-validation"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-schema-import-as-validation"
+          ]
+        }
+      },
       "no-command-boolean-mode": {
         "applicability": {
           "3": true,

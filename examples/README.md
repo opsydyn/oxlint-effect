@@ -11,7 +11,7 @@
 - **Type-aware opt-in:** [engine QA](type-aware-consumer/README.md).
 - **Strict DDD:** [Effect 4 examples](effect4-consumer/src/qualification/dddStrict)
   and [legacy Effect 3 examples](effect3-consumer/src/qualification/dddStrict).
-  Expect 60 intentional errors per major. `integrity.bad.ts` has two casts,
+  Expect 66 intentional errors per major. `integrity.bad.ts` has two casts,
   three schema IDs and four primitive returns. `states.bad.ts` has five
   optional payloads, three flag clusters and three fallback matches.
   `aggregates.bad.ts` has six external writes, four overlays and two setters.
@@ -23,6 +23,8 @@
   union members and two tagged failures escalated to defects.
   `domain/messages.bad.ts` has two command switches, two unstructured events
   and two writes in a query.
+  `domain/validation.bad.ts` has two input assertions, two throwing decoder
+  applications and two raw JSON uses despite a Schema import.
   The repairs and `main.ts` boundary are clean. Run
   `bunx oxlint --config examples/oxlint.config.ts examples/effect4-consumer/src/qualification/dddStrict`
   from the repository root; substitute `effect3-consumer` for legacy.

@@ -1,5 +1,65 @@
 [
   {
+    "rule": "no-unvalidated-domain-input",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Direct casts from unknown and any to a model; decoding input preserves types."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/validation.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/validation.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/validation.bad.ts": {
+        "linteffect/no-unvalidated-domain-input": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/validation.contracts.ts"
+  },
+  {
+    "rule": "no-throwing-decoder-in-effect",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Applied Schema sync decoders in Effect.sync and Effect.gen. A decoder factory is clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/validation.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/validation.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/validation.bad.ts": {
+        "linteffect/no-throwing-decoder-in-effect": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/validation.contracts.ts"
+  },
+  {
+    "rule": "no-schema-import-as-validation",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Raw JSON returns and assertions in a module importing Schema. The repair decodes JSON text."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/validation.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/validation.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/validation.bad.ts": {
+        "linteffect/no-schema-import-as-validation": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/validation.contracts.ts"
+  },
+  {
     "rule": "no-command-boolean-mode",
     "version": 3,
     "classification": "unchanged",

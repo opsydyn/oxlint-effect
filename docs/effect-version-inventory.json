@@ -1,4 +1,49 @@
 {
+  "no-unvalidated-domain-input": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Direct casts from unknown and any to a model; decoding input preserves types.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/validation.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-throwing-decoder-in-effect": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Applied Schema sync decoders in Effect.sync and Effect.gen. A decoder factory is clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/validation.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-schema-import-as-validation": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Raw JSON returns and assertions in a module importing Schema. The repair decodes JSON text.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/validation.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-command-boolean-mode": {
     "sensitive": false,
     "applicability": {

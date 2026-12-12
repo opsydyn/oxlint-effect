@@ -42,7 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
-- [Strict DDD: models, contexts, decisions, errors, commands and events](#strict-ddd)
+- [Strict DDD: models, contexts, decisions, errors, commands, events and validation](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -419,7 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus 21 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus 24 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1047,11 +1047,11 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** The 43-rule `dddStrict` preset includes all 22
+**Next minor after 2.6.0.** The 46-rule `dddStrict` preset includes all 22
 `ddd` rules and three checks each for domain integrity, [representable states](#representable-states),
 [aggregate integrity](#aggregate-integrity), [bounded contexts](#bounded-contexts),
-[pure decisions](#pure-decisions), [error contracts](#error-contracts)
-and [commands and events](#commands-and-events).
+[pure decisions](#pure-decisions), [error contracts](#error-contracts),
+[commands and events](#commands-and-events) and [boundary validation](#boundary-validation).
 Existing `ddd`, `domainModeling`, `recommended` and
 `typeAware` selections are unchanged. Both majors' `allRules` include the
 additions. To apply the entire preset only to the domain:
@@ -1094,6 +1094,9 @@ to enable `ddd` separately.
 | `linteffect/no-command-boolean-mode` | A boolean mode switch on an explicit command record. | Use named alternatives or separate commands. |
 | `linteffect/no-unstructured-domain-event` | An explicit event record lacks a required literal discriminator. | Give it a stable tag such as `"Submitted"`. |
 | `linteffect/no-write-in-query` | An explicit query calls a local command or constructs a known Ref write. | Keep reads in the query and move writes into a command. |
+| `linteffect/no-unvalidated-domain-input` | An explicit `unknown` or `any` input cast to a model. | Decode the input instead of asserting its shape. |
+| `linteffect/no-throwing-decoder-in-effect` | Applying a synchronous Schema decoder in Effect logic. | Use a decoder that returns a typed failure. |
+| `linteffect/no-schema-import-as-validation` | Direct use of raw `JSON.parse` output despite an Effect Schema import. | Decode the JSON text against the intended schema. |
 
 ```ts
 import { Schema } from "effect";
@@ -1139,7 +1142,7 @@ bindings or `.make(...)` results, not business names or formatted strings.
 For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
 explicitly enable native `typescript/no-unsafe-type-assertion` and
 `typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
-These 21 plugin checks require no type service and do not autofix.
+These 24 plugin checks require no type service and do not autofix.
 See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
 or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
@@ -1368,7 +1371,7 @@ Compare [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStric
 and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/lookup.good.ts)
 with [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.bad.ts)
 and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.good.ts).
-See [ADR 0011](docs/adr/0011-error-contracts.md) for limits and the 37 kB budget.
+See [ADR 0011](docs/adr/0011-error-contracts.md) for limits.
 
 #### Commands and Events
 
@@ -1412,6 +1415,48 @@ See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStric
 and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/messages.good.ts)
 or [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/messages.bad.ts)
 and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/messages.good.ts).
+
+#### Boundary Validation
+
+Decode once where data enters the model. An assertion changes the compiler's
+view of a value, and a Schema import alone checks nothing. For Effect 4:
+
+```ts
+import { Schema } from "effect";
+
+const Item = Schema.Struct({ label: Schema.String });
+export const load = Schema.decodeUnknownEffect(Item);
+export const parse = Schema.decodeUnknownEffect(Schema.fromJsonString(Item));
+```
+
+For legacy Effect 3 use `Schema.decodeUnknown(Item)` and
+`Schema.decodeUnknown(Schema.parseJson(Item))`. Both versions keep malformed
+JSON and wrong field types in the failure channel.
+
+The [Pure Decisions scope](#pure-decisions) applies. To include adapters,
+set `domainPaths` on each rule, for example `["src/domain/**", "src/http/**"]`.
+Boundary exclusions still win; set `boundaryPaths: []` only if you intend
+to inspect the excluded entry points too.
+
+- The input check covers direct assertions from explicitly typed bindings
+  to named types, object literals or type queries. Brand assertions have
+  their own rule. This is not a proof of control-flow narrowing.
+- The throwing check recognizes applied `decodeSync` and `decodeUnknownSync`,
+  including local const decoders, in inline gen, fn, sync, suspend, promise,
+  map, flatMap and tap callbacks. It also catches eager decoding inside
+  `Effect.succeed` and decoders passed to map, flatMap or tap. Creating a
+  decoder, catching a throw locally or using an explicit `Effect.try`
+  boundary is distinct from letting a decoder throw in the callback.
+- The JSON check complements `no-json-parse-without-schema`. With a Schema
+  import it checks immediate returns, typed or exported declarations,
+  assertions, property reads and `Effect.succeed`. Staging as `unknown` is
+  allowed. It does not follow later uses or verify arbitrary helpers.
+
+Compare [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/domain/validation.bad.ts)
+and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/validation.good.ts)
+with [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/validation.bad.ts)
+and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/validation.good.ts).
+See [ADR 0012](docs/adr/0012-boundary-validation.md) for tradeoffs and the 38 kB budget.
 
 ### Error Modeling
 

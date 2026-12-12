@@ -6631,6 +6631,83 @@ const noWriteInQuery = decisionRule(
   "Keep queries read-only. Move the write into an explicit command.",
 );
 
+function uncheckedInput(type: unknown, context: OxlintContext) {
+  const target = domainType(type, context);
+  return target?.type === "TSUnknownKeyword" || target?.type === "TSAnyKeyword";
+}
+
+function modelAssertion(node: Node, context: OxlintContext) {
+  const target = node.typeAnnotation;
+  return isObjectValue(target) && ["TSTypeReference", "TSTypeLiteral", "TSTypeQuery"].includes(target.type ?? "") &&
+    !isIdentifier(target.typeName, "const") && !uncheckedInput(target, context) && !brandedType(target, context);
+}
+
+const noUnvalidatedDomainInput = decisionRule(
+  ["TSAsExpression", "TSTypeAssertion"],
+  (node, context) => uncheckedInput(bindingAnnotation(node.expression, context), context) && modelAssertion(node, context),
+  "A cast does not validate input. Decode the model before using it.",
+);
+
+function syncDecoder(node: unknown, context: OxlintContext): boolean {
+  if (isIdentifier(node)) {
+    const binding = domainDeclaration(node, "VariableDeclarator", context);
+    if (!binding || (binding.parent as Node).kind !== "const") return false;
+    node = binding.init;
+  }
+  return isObjectValue(node) && node.type === "CallExpression" &&
+    (isEffectSchemaMember(context, node.callee, "decodeUnknownSync") || isEffectSchemaMember(context, node.callee, "decodeSync"));
+}
+
+const noThrowingDecoderInEffect = decisionRule(
+  ["CallExpression"],
+  (node, context) => {
+    const api = concurrencyApi(node.callee, context);
+    const args = node.arguments as Node[];
+    if ((api === "map" || api === "flatMap" || api === "tap") && syncDecoder(args.at(-1), context)) return true;
+    if (!syncDecoder(node.callee, context)) return false;
+    const parent = node.parent as Node;
+    const eager = parent.type === "CallExpression" && isEffectExport(context, parent.callee, "Effect", "succeed");
+    for (let owner = node.parent as Node; owner; owner = owner.parent as Node) {
+      if (owner.type === "TryStatement" && owner.handler && nodeWithin(node, owner.block)) return false;
+      if (!isFunctionLike(owner)) continue;
+      const call = owner.parent as Node;
+      if (call.type !== "CallExpression") return eager;
+      const target = call.callee as Node;
+      if (target.type === "CallExpression") return eager || concurrencyApi(target.callee, context) === "fn";
+      const name = concurrencyApi(target, context);
+      if (eager) return name !== "try" && name !== "tryPromise";
+      return !!name && ["gen", "fn", "sync", "suspend", "map", "flatMap", "tap", "promise"].includes(name);
+    }
+    return eager;
+  },
+  "A synchronous decoder can throw a defect here. Use an Effect decoder and handle its typed failure.",
+);
+
+const noSchemaImportAsValidation = decisionRule(
+  ["CallExpression"],
+  (node, context) => {
+    if (!isMemberExpressionNode(node.callee) || !isNamedMemberProperty(node.callee, "parse") ||
+        !isGlobalConstructor(node.callee.object, "JSON", context) ||
+        !context.sourceCode.ast.body.some(statement => statement.type === "ImportDeclaration" && importsEffectSchema(statement))) return false;
+    const parent = node.parent as Node;
+    switch (parent.type) {
+      case "TSAsExpression": case "TSTypeAssertion": return modelAssertion(parent, context);
+      case "VariableDeclarator": {
+        const type = (parent.id as Node).typeAnnotation;
+        return !uncheckedInput(type, context) && (!!type || ((parent.parent as Node).parent as Node).type === "ExportNamedDeclaration");
+      }
+      case "ReturnStatement": case "ArrowFunctionExpression": {
+        const fn = parent.type === "ReturnStatement" ? resourceAncestor(parent, isFunctionLike) : parent;
+        return !uncheckedInput(returnTypeAnnotation(fn), context);
+      }
+      case "CallExpression": return isEffectExport(context, parent.callee, "Effect", "succeed");
+      case "MemberExpression": return parent.object === node;
+      default: return false;
+    }
+  },
+  "Importing Schema does not validate JSON. Decode the JSON text with the model schema.",
+);
+
 const noRawDomainIdAlias = createDomainRule(
   ["TSTypeAliasDeclaration"],
   isRawDomainIdAlias,
@@ -8362,6 +8439,9 @@ const rules = {
   "no-command-boolean-mode": noCommandBooleanMode,
   "no-unstructured-domain-event": noUnstructuredDomainEvent,
   "no-write-in-query": noWriteInQuery,
+  "no-unvalidated-domain-input": noUnvalidatedDomainInput,
+  "no-throwing-decoder-in-effect": noThrowingDecoderInEffect,
+  "no-schema-import-as-validation": noSchemaImportAsValidation,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -8451,6 +8531,9 @@ const strictDomainRuleNames = [
   "no-command-boolean-mode",
   "no-unstructured-domain-event",
   "no-write-in-query",
+  "no-unvalidated-domain-input",
+  "no-throwing-decoder-in-effect",
+  "no-schema-import-as-validation",
 ] as const satisfies readonly RuleName[];
 
 const strictTestingObservabilityAndQaRuleNames = [

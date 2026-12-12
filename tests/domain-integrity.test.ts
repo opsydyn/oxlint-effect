@@ -15,6 +15,7 @@ const additions = [
   "no-domain-ambient-io", "no-domain-nondeterminism", "no-runtime-in-domain",
   "no-untyped-service-error-channel", "no-generic-error-union-member", "no-domain-defect-for-expected-failure",
   "no-command-boolean-mode", "no-unstructured-domain-event", "no-write-in-query",
+  "no-unvalidated-domain-input", "no-throwing-decoder-in-effect", "no-schema-import-as-validation",
 ];
 const rules = Object.fromEntries(additions.map(id => [`linteffect/${id}`, "error"]));
 
@@ -62,6 +63,7 @@ describe("strict domain models", () => {
       ["domain/approval", 9],
       ["domain/lookup", 7],
       ["domain/messages", 6],
+      ["domain/validation", 6],
     ] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
       const read = (file: string) => readFileSync(join(root, `examples/effect${major}-consumer/src/qualification/dddStrict`, file), "utf8");
       const bad = read(`${pair}.bad.ts`);
@@ -76,6 +78,71 @@ describe("strict domain models", () => {
       expect(inspect(bad, policy.dddRules, `${pair}.bad.ts`)).toEqual([]);
     });
   }
+
+  it("distinguishes synchronous execution from construction, recovery and shadowing", () => {
+    const source = `import * as Fx from "effect";
+import { decodeSync as read } from "effect/Schema";
+const factory = read(Model);
+Fx.Effect.sync(() => factory(data));
+Fx.Effect.map(work, value => read(Model)(value));
+Fx.Effect.try(() => read(Model)(data));
+Fx.Effect.sync(() => read(Model));
+Fx.Effect.sync(() => () => read(Model)(data));
+Fx.Effect.sync(() => { try { return factory(data); } catch { return fallback; } });
+const shadow = (read: any) => Fx.Effect.sync(() => read(Model)(data));
+const foreign = (Fx: any) => Fx.Effect.sync(() => factory(data));
+factory(data);`;
+    expect(inspect(source, rules, "domain/decode.ts")).toEqual([
+      "4:linteffect(no-throwing-decoder-in-effect)", "5:linteffect(no-throwing-decoder-in-effect)",
+    ]);
+    expect(inspect(source, rules, "domain/main.ts")).toEqual([]);
+    expect(inspect(source, rules, "adapter.ts")).toEqual([]);
+  });
+
+  it("checks decoder callbacks and eager success construction without flagging guarded decoding", () => {
+    const source = `import { Effect as E, Schema as S } from "effect";
+const decode = S.decodeUnknownSync(Model);
+E.map(task, decode);
+E.map(S.decodeSync(Model));
+E.succeed(decode(raw));
+E.fn("load")(function* () { return decode(raw); });
+E.try({ try: () => decode(raw), catch: cause => ({ cause }) });
+E.succeed(decode);
+const rawJson = (text: string): unknown => JSON.parse(text);
+function stage(text: string): unknown { return JSON.parse(text); }
+E.succeed(JSON.parse(text));
+const label = JSON.parse(text).label;
+export const data = JSON.parse(text);
+const factory = E.sync(() => S.decodeUnknownSync(Model));
+const other = { decodeSync: (model: any) => (value: any) => value };
+E.sync(() => other.decodeSync(Model)(raw));`;
+    expect(inspect(source, rules, "domain/input.ts")).toEqual([
+      "11:linteffect(no-schema-import-as-validation)", "12:linteffect(no-schema-import-as-validation)",
+      "13:linteffect(no-schema-import-as-validation)", "3:linteffect(no-throwing-decoder-in-effect)",
+      "4:linteffect(no-throwing-decoder-in-effect)", "5:linteffect(no-throwing-decoder-in-effect)",
+      "6:linteffect(no-throwing-decoder-in-effect)",
+    ]);
+  });
+
+  it("checks actual JSON uses, not decoder presence elsewhere or unrelated bindings", () => {
+    const source = `import { Schema as S } from "effect";
+interface Item { label: string }
+const staged: unknown = JSON.parse(text);
+const checked = S.decodeUnknownEffect(Model)(JSON.parse(text));
+const unrelated = S.decodeUnknownEffect(Model)(other);
+const unsafe: Item = JSON.parse(text);
+const local = (JSON: any) => JSON.parse(text);
+const passthrough = (raw: unknown) => raw as unknown;
+const typed = (item: Item) => item as Item;
+const asserted = (value: unknown) => value as Item;`;
+    expect(inspect(source, rules, "domain/input.ts")).toEqual([
+      "10:linteffect(no-unvalidated-domain-input)", "6:linteffect(no-schema-import-as-validation)",
+    ]);
+    const selected = { "linteffect/no-unvalidated-domain-input": ["error", { domainPaths: ["models/**"] }] };
+    expect(inspect(source.split("\n").slice(1).join("\n"), selected, "models/input.ts")).toEqual([
+      "9:linteffect(no-unvalidated-domain-input)",
+    ]);
+  });
 
   it("distinguishes applied Ref writes from factories and rejects empty event contracts", () => {
     const source = `import { Ref, Schema, pipe } from "effect";

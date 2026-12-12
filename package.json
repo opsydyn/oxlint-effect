@@ -72,7 +72,7 @@
   "size-limit": [
     {
       "path": "dist/index.mjs",
-      "limit": "37 KB"
+      "limit": "38 KB"
     }
   ],
   "publishConfig": {

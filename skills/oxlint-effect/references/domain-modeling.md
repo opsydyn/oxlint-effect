@@ -23,7 +23,8 @@ After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
 `ddd` preset plus three checks each for integrity,
 [states](domain-decisions.md#strict-state-modeling), [aggregates](#aggregate-integrity),
 [bounded contexts](#bounded-contexts), [pure decisions](#pure-decisions),
-[error contracts](#error-contracts) and [commands and events](#commands-and-events).
+[error contracts](#error-contracts), [commands and events](#commands-and-events)
+and [boundary validation](#boundary-validation).
 Confirm the installed version and
 the selected domain paths before changing code. Keep deliberate wire
 conversion at an explicit boundary, outside the domain override.
@@ -86,6 +87,15 @@ For `no-unstructured-domain-event`, choose a stable discriminator and verify
 wire compatibility. For `no-write-in-query`, move the write to a command,
 keep its ordering and test that repeated queries leave state unchanged.
 Do not remove `@command`, `@domainEvent` or `@query` just to silence a report.
+
+## Boundary Validation
+
+For `no-unvalidated-domain-input` and `no-schema-import-as-validation`, decode
+the actual payload, not another value. For `no-throwing-decoder-in-effect`,
+retain typed failure with Schema.decodeUnknownEffect (4) or Schema.decodeUnknown
+(3). For JSON text compose with Schema.fromJsonString (4) or Schema.parseJson
+(3). Verify malformed JSON and invalid shapes with Effect.flip. Do not replace
+a typed error with a defect or assume a guard is insufficient without review.
 
 ## Repair Decisions
 

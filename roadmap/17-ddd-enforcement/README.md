@@ -117,13 +117,18 @@ and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domai
 See [markers and limits](../../README.md#commands-and-events),
 [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/domain/messages.bad.ts)
 and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domain/messages.bad.ts).
-Next: Boundary Validation. One group (three proposed rules) remains.
 
 ## 8. Boundary Validation
 
-- [ ] `no-unvalidated-domain-input`: validate unknown data before entering the model.
-- [ ] `no-throwing-decoder-in-effect`: keep decoding failures in the typed channel.
-- [ ] `no-schema-import-as-validation`: an unused Schema import is not validation.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-unvalidated-domain-input` | Direct assertions from unknown or any bindings to model types. |
+| [x] | `linteffect/no-throwing-decoder-in-effect` | Applied synchronous decoders in supported Effect logic. |
+| [x] | `linteffect/no-schema-import-as-validation` | Direct use of raw parsed JSON even with a Schema import. |
+
+See [scope and limits](../../README.md#boundary-validation), [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/domain/validation.bad.ts)
+and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domain/validation.bad.ts).
+All eight groups are complete: 24 opt-in additions to the 22-rule baseline.
 
 ## Acceptance per Slice
 

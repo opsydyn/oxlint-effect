@@ -4,12 +4,12 @@ Last updated: 2026-12-12
 
 ## Current Status
 
-[17 DDD Enforcement](17-ddd-enforcement/README.md) is the active track.
+[17 DDD Enforcement](17-ddd-enforcement/README.md) is complete locally.
 Its first three changes cover domain scoping, Effect binding resolution and
-literal precision. The 43-rule `dddStrict` preset covers Domain Integrity,
+literal precision. The 46-rule `dddStrict` preset covers Domain Integrity,
 Representable States, Aggregate Integrity, Bounded Contexts, Pure Decisions,
-Error Contracts, and Commands and Events. Only Boundary Validation remains
-on this track, separate from the completed v1 checklist below.
+Error Contracts, Commands and Events, and Boundary Validation. All eight
+groups are implemented for both majors. Publication is a separate step.
 
 The original actionable rule campaign and all 52 Effect 4 compatibility batches
 are complete. Version 2.1.0 shipped the Effect.fn, explicit service-contract and

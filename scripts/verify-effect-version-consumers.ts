@@ -114,7 +114,10 @@ try {
     verifyLint(root, domainConfig, [`${domain}/orders.bad.ts`, `${domain}/bindings.good.ts`,
       `${domain}/vocabulary.good.ts`, "src/skill-assets/domain-decisions.good.ts"], {}, 0);
     const strict = "src/qualification/dddStrict";
-    const pairs = ["integrity", "states", "aggregates", "contexts/orders/domain/submit", "domain/approval", "domain/lookup", "domain/messages"];
+    const pairs = [
+      "integrity", "states", "aggregates", "contexts/orders/domain/submit",
+      "domain/approval", "domain/lookup", "domain/messages", "domain/validation",
+    ];
     const failures = pairs.map(pair => `${strict}/${pair}.bad.ts`);
     await configureDomain(policy.dddRules);
     verifyLint(root, domainConfig, failures, {}, 0);
@@ -141,6 +144,9 @@ try {
       "linteffect/no-command-boolean-mode": 2,
       "linteffect/no-unstructured-domain-event": 2,
       "linteffect/no-write-in-query": 2,
+      "linteffect/no-unvalidated-domain-input": 2,
+      "linteffect/no-throwing-decoder-in-effect": 2,
+      "linteffect/no-schema-import-as-validation": 2,
     }, 1);
     verifyLint(root, domainConfig, [
       ...pairs.map(pair => `${strict}/${pair}.good.ts`), `${strict}/main.ts`,

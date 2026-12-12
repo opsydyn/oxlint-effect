@@ -145,7 +145,13 @@ frontend/backend application. Package size and release closure are separate gate
 
 ## dddStrict
 
-The strict preset adds 21 rules to the 22-rule `ddd` set.
+The strict preset adds 24 rules to the 22-rule `ddd` set.
+
+[Validation failures](dddStrict/domain/validation.bad.ts) cover assertions,
+throwing decoders and raw JSON. The [repair](dddStrict/domain/validation.good.ts)
+decodes unknown data and JSON text. [Compiler checks](dddStrict/domain/validation.types.ts)
+reject invalid shapes. [Runtime checks](dddStrict/validation.contracts.ts)
+verify successful decoding and typed failures for bad syntax and bad fields.
 
 [Command and event failures](dddStrict/domain/messages.bad.ts) cover boolean
 modes, missing tags and query writes. The [repair](dddStrict/domain/messages.good.ts)

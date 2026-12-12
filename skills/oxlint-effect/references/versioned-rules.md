@@ -283,8 +283,9 @@ plus three checks each for [domain integrity](domain-modeling.md#strict-integrit
 [aggregates](domain-modeling.md#aggregate-integrity),
 [bounded contexts](domain-modeling.md#bounded-contexts),
 [pure decisions](domain-modeling.md#pure-decisions),
-[error contracts](domain-modeling.md#error-contracts) and
-[commands and events](domain-modeling.md#commands-and-events).
+[error contracts](domain-modeling.md#error-contracts),
+[commands and events](domain-modeling.md#commands-and-events) and
+[boundary validation](domain-modeling.md#boundary-validation).
 See the [current examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/qualification/dddStrict)
 and [legacy examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect3-consumer/src/qualification/dddStrict).
 

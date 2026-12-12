@@ -1,4 +1,7 @@
 {
+  "no-unvalidated-domain-input": "roadmap/17-ddd-enforcement/README.md",
+  "no-throwing-decoder-in-effect": "roadmap/17-ddd-enforcement/README.md",
+  "no-schema-import-as-validation": "roadmap/17-ddd-enforcement/README.md",
   "no-command-boolean-mode": "roadmap/17-ddd-enforcement/README.md",
   "no-unstructured-domain-event": "roadmap/17-ddd-enforcement/README.md",
   "no-write-in-query": "roadmap/17-ddd-enforcement/README.md",

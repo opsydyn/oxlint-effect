@@ -70,6 +70,7 @@ const contexts = ["no-cross-context-internal-import", "no-infrastructure-in-doma
 const decisions = ["no-domain-ambient-io", "no-domain-nondeterminism", "no-runtime-in-domain"];
 const contracts = ["no-untyped-service-error-channel", "no-generic-error-union-member", "no-domain-defect-for-expected-failure"];
 const messages = ["no-command-boolean-mode", "no-unstructured-domain-event", "no-write-in-query"];
+const validation = ["no-unvalidated-domain-input", "no-throwing-decoder-in-effect", "no-schema-import-as-validation"];
 const excluded = [
   ...integrity,
   ...states,
@@ -78,6 +79,7 @@ const excluded = [
   ...decisions,
   ...contracts,
   ...messages,
+  ...validation,
   "no-positional-boolean-literal",
   "no-error-cause-loss",
   "no-effect-fn-generator",
@@ -119,7 +121,9 @@ export const presetConfigs = Object.entries(policy.presets).map(([name, preset])
 export const allConfig = defineConfig({ jsPlugins: [...policy.jsPlugins], rules: policy.allRules });
 export const recommendedOnly = defineConfig({ jsPlugins: [...policy.jsPlugins], rules: policy.recommendedRules });
 if (expectedDdd.length !== 22 || !same(keys(policy.dddRules), expectedDdd) || !same(keys(policy.dddRules), keys({ ...policy.domainModelingRules, ...policy.errorModelingRules }))) throw new Error("DDD must be the exact 22-member union");
-const strict = [...expectedDdd, ...[...integrity, ...states, ...aggregates, ...contexts, ...decisions, ...contracts, ...messages].map(id => `linteffect/${id}`)].sort();
+const strict = [...expectedDdd, ...[
+  ...integrity, ...states, ...aggregates, ...contexts, ...decisions, ...contracts, ...messages, ...validation,
+].map(id => `linteffect/${id}`)].sort();
 if (!same(keys(policy.dddStrictRules), strict) || !same(policy.presets.dddStrict.rules, policy.dddStrictRules)) throw new Error("Strict DDD membership changed");
 for (const [id, entry] of Object.entries(policy.allRules)) {
   if (Array.isArray(entry) && entry[1].effectVersion !== 3) throw new Error(`Wrong major in ${id}`);
