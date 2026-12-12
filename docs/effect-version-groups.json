@@ -3699,6 +3699,72 @@
           ]
         }
       },
+      "no-untyped-service-error-channel": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-untyped-service-error-channel"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-untyped-service-error-channel"
+          ]
+        }
+      },
+      "no-generic-error-union-member": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-generic-error-union-member"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-generic-error-union-member"
+          ]
+        }
+      },
+      "no-domain-defect-for-expected-failure": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-domain-defect-for-expected-failure"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-domain-defect-for-expected-failure"
+          ]
+        }
+      },
       "no-domain-ambient-io": {
         "applicability": {
           "3": true,

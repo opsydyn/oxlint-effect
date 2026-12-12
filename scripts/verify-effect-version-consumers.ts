@@ -114,7 +114,7 @@ try {
     verifyLint(root, domainConfig, [`${domain}/orders.bad.ts`, `${domain}/bindings.good.ts`,
       `${domain}/vocabulary.good.ts`, "src/skill-assets/domain-decisions.good.ts"], {}, 0);
     const strict = "src/qualification/dddStrict";
-    const pairs = ["integrity", "states", "aggregates", "contexts/orders/domain/submit", "domain/approval"];
+    const pairs = ["integrity", "states", "aggregates", "contexts/orders/domain/submit", "domain/approval", "domain/lookup"];
     const failures = pairs.map(pair => `${strict}/${pair}.bad.ts`);
     await configureDomain(policy.dddRules);
     verifyLint(root, domainConfig, failures, {}, 0);
@@ -135,6 +135,9 @@ try {
       "linteffect/no-domain-ambient-io": 3,
       "linteffect/no-domain-nondeterminism": 3,
       "linteffect/no-runtime-in-domain": 3,
+      "linteffect/no-untyped-service-error-channel": 3,
+      "linteffect/no-generic-error-union-member": 2,
+      "linteffect/no-domain-defect-for-expected-failure": 2,
     }, 1);
     verifyLint(root, domainConfig, [
       ...pairs.map(pair => `${strict}/${pair}.good.ts`), `${strict}/main.ts`,

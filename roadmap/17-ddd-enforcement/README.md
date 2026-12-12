@@ -93,14 +93,19 @@ boundary translation are clean controls. Transitive imports remain review-only.
 
 See [scope and limits](../../README.md#pure-decisions), [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/domain)
 and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domain) examples.
-The 37-rule strict preset leaves supplied facts and deferred runners clean.
-Next: Error Contracts. Three groups (nine proposed rules) remain.
+The strict preset leaves supplied facts and deferred runners clean.
 
 ## 6. Error Contracts
 
-- [ ] `no-untyped-service-error-channel`: extend public error checks to service contracts.
-- [ ] `no-generic-error-union-member`: generic errors hidden among tagged members.
-- [ ] `no-domain-defect-for-expected-failure`: preserve expected failures as recoverable data.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-untyped-service-error-channel` | Broad failure types on explicit Effect service members. |
+| [x] | `linteffect/no-generic-error-union-member` | Error, unknown or any inside an Effect failure union. |
+| [x] | `linteffect/no-domain-defect-for-expected-failure` | Direct escalation of locally declared Data.TaggedError instances. |
+
+See [scope](../../README.md#error-contracts), [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/domain/lookup.bad.ts)
+and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.bad.ts).
+Next: Commands and Events. Two groups (six proposed rules) remain.
 
 ## 7. Commands and Events
 

@@ -2930,9 +2930,7 @@ type PublicEffectErrorTarget = {
 function exportedEffectErrorTargets(node: unknown, context: OxlintContext): PublicEffectErrorTarget[] {
   return exportedFunctionValues(node).flatMap(({ functionNode, declaredReturnType }) => {
     const annotation = returnTypeAnnotation(functionNode) ?? declaredReturnType;
-    if (!isObjectValue(annotation) || annotation.type !== "TSTypeReference" ||
-        !isEffectExport(context, annotation.typeName, "Effect", "Effect", true)) return [];
-    const [, errorChannel] = typeArguments(annotation);
+    const errorChannel = contractChannel(annotation, context);
     return errorChannel === undefined ? [] : [{ annotation, errorChannel }];
   });
 }
@@ -5446,7 +5444,7 @@ function isGlobalConstructor(node: unknown, name: string, context: OxlintContext
 function isEffectExport(
   context: OxlintContext,
   node: unknown,
-  module: "Effect" | "Runtime" | "Schema" | "Brand" | "Match",
+  module: "Effect" | "Runtime" | "Schema" | "Brand" | "Match" | "Context" | "Data",
   name: string,
   typePosition = false,
 ): boolean {
@@ -5972,10 +5970,16 @@ function createDomainRule(
     create(context: OxlintContext) {
       if (!inDomain(context) || ("boundaryPaths" in properties && isBoundaryPath(context))) return {};
       if (domainFolderOnly && !rulePathOptions(context).domainPaths && !pathMatchesPattern(context.filename, "domain/**")) return {};
+      // Several service declarations can point to the same contract member.
+      const reported = new Set<unknown>();
       const check = (node: unknown) => {
         const result = match(node, context);
         if (Array.isArray(result)) {
-          for (const target of result) report(context, target, message);
+          for (const target of result) {
+            if (reported.has(target)) continue;
+            reported.add(target);
+            report(context, target, message);
+          }
         } else if (result) report(context, node, message);
       };
       return Object.fromEntries(visitors.map(name => [name, check]));
@@ -6452,6 +6456,78 @@ const noRuntimeInDomain = decisionRule(
     return effectRunMethods.has(name) && isEffectExport(context, target, factory ? "Runtime" : "Effect", name);
   },
   "Return the Effect from the domain and execute it at the application boundary.",
+);
+
+function contractChannel(type: unknown, context: OxlintContext) {
+  if (!isObjectValue(type) || type.type !== "TSTypeReference" ||
+      !isEffectExport(context, type.typeName, "Effect", "Effect", true)) return undefined;
+  return typeArguments(type)[1];
+}
+
+function broadFailure(channel: unknown, context: OxlintContext) {
+  const type = domainType(channel, context);
+  return type?.type === "TSUnknownKeyword" || type?.type === "TSAnyKeyword" ||
+    (type?.type === "TSTypeReference" && isGlobalConstructor(type.typeName, "Error", context));
+}
+
+const noUntypedServiceErrorChannel = createDomainRule(
+  ["ExportNamedDeclaration", "CallExpression"],
+  (node, context) => {
+    if (!isObjectValue(node)) return false;
+    let shape = node.declaration;
+    if (node.type === "CallExpression") {
+      const callee = node.callee;
+      const tag = isObjectValue(callee) && callee.type === "CallExpression" &&
+        isEffectExport(context, callee.callee, "Context", "Tag");
+      if (!tag && !isEffectExport(context, callee, "Context", "Service")) return false;
+      shape = typeArguments(node)[1];
+      if (isObjectValue(shape) && shape.type === "TSTypeReference") {
+        shape = domainDeclaration(shape.typeName, "TSInterfaceDeclaration", context) ??
+          domainDeclaration(shape.typeName, "TSTypeAliasDeclaration", context);
+      }
+    }
+    if (!isObjectValue(shape)) return false;
+    return typeMembers(shape.typeAnnotation ?? shape).filter(member => {
+      if (!isObjectValue(member)) return false;
+      const value = unwrapTypeAnnotation(member.typeAnnotation);
+      const result = returnTypeAnnotation(member) ?? returnTypeAnnotation(value) ?? value;
+      return broadFailure(contractChannel(result, context), context);
+    });
+  },
+  "Use a specific service failure instead of Error, unknown or any.",
+  domainBoundaryOptions, true,
+);
+
+const noGenericErrorUnionMember = decisionRule(
+  ["TSTypeReference"],
+  (node, context) => {
+    const channel = domainType(contractChannel(node, context), context);
+    return channel?.type === "TSUnionType" && Array.isArray(channel.types) &&
+      channel.types.some(part => broadFailure(part, context));
+  },
+  "Replace the broad union member with a tagged failure.",
+);
+
+const noDomainDefectForExpectedFailure = decisionRule(
+  ["CallExpression"],
+  (node, context) => {
+    const [first] = node.arguments as Node[];
+    const callee = node.callee;
+    let error = first;
+    if (!isEffectExport(context, callee, "Effect", "die")) {
+      const failure = isEffectExport(context, callee, "Effect", "orDie") ? first
+        : isMemberExpressionNode(callee) && isNamedMemberProperty(callee, "pipe") &&
+          isEffectExport(context, first, "Effect", "orDie") ? callee.object : undefined;
+      if (!isObjectValue(failure) || failure.type !== "CallExpression" ||
+          !isEffectExport(context, failure.callee, "Effect", "fail")) return false;
+      error = (failure.arguments as Node[])[0];
+    }
+    if (error?.type !== "NewExpression") return false;
+    const base = domainDeclaration(error.callee, "ClassDeclaration", context)?.superClass;
+    return isObjectValue(base) && base.type === "CallExpression" &&
+      isEffectExport(context, base.callee, "Data", "TaggedError");
+  },
+  "Keep this tagged failure recoverable with Effect.fail.",
 );
 
 const noRawDomainIdAlias = createDomainRule(
@@ -8179,6 +8255,9 @@ const rules = {
   "no-domain-ambient-io": noDomainAmbientIo,
   "no-domain-nondeterminism": noDomainNondeterminism,
   "no-runtime-in-domain": noRuntimeInDomain,
+  "no-untyped-service-error-channel": noUntypedServiceErrorChannel,
+  "no-generic-error-union-member": noGenericErrorUnionMember,
+  "no-domain-defect-for-expected-failure": noDomainDefectForExpectedFailure,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -8262,6 +8341,9 @@ const strictDomainRuleNames = [
   "no-domain-ambient-io",
   "no-domain-nondeterminism",
   "no-runtime-in-domain",
+  "no-untyped-service-error-channel",
+  "no-generic-error-union-member",
+  "no-domain-defect-for-expected-failure",
 ] as const satisfies readonly RuleName[];
 
 const strictTestingObservabilityAndQaRuleNames = [

@@ -13,6 +13,7 @@ const additions = [
   "no-optional-state-payload", "no-state-boolean-cluster", "require-exhaustive-domain-match",
   ...aggregates, ...contexts,
   "no-domain-ambient-io", "no-domain-nondeterminism", "no-runtime-in-domain",
+  "no-untyped-service-error-channel", "no-generic-error-union-member", "no-domain-defect-for-expected-failure",
 ];
 const rules = Object.fromEntries(additions.map(id => [`linteffect/${id}`, "error"]));
 
@@ -58,6 +59,7 @@ describe("strict domain models", () => {
     it.each([
       ["integrity", 9], ["states", 11], ["aggregates", 12], ["contexts/orders/domain/submit", 6],
       ["domain/approval", 9],
+      ["domain/lookup", 7],
     ] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
       const read = (file: string) => readFileSync(join(root, `examples/effect${major}-consumer/src/qualification/dddStrict`, file), "utf8");
       const bad = read(`${pair}.bad.ts`);
@@ -72,6 +74,40 @@ describe("strict domain models", () => {
       expect(inspect(bad, policy.dddRules, `${pair}.bad.ts`)).toEqual([]);
     });
   }
+
+  it("reports a shared service shape once and ignores unrelated shapes and channels", () => {
+    const source = `import { Context as C, Effect as E } from "effect";
+interface Shape { read(): E.Effect<string, Error> }
+class A extends C.Service<A, Shape>()("A") {}
+class B extends C.Service<B, Shape>()("B") {}
+interface Other { read(): E.Effect<string, unknown> }
+type Input = E.Effect<string, never, Error>;
+export interface Wire { source: Promise<Error> }`;
+    expect(inspect(source, rules, "domain/service.ts")).toEqual(["2:linteffect(no-untyped-service-error-channel)"]);
+  });
+
+  it("resolves error bindings and leaves unrelated defects and payloads alone", () => {
+    const source = `import { Effect as E, Data as D } from "effect";
+import type { Effect as Program } from "effect/Effect";
+class Denied extends D.TaggedError("Denied")<{ key: string }> {}
+type Failures = Denied | Error;
+export type API = { check: Program<void, unknown> };
+type Task = Program<void, Failures>;
+const escalate = E.fail(new Denied({ key })).pipe(E.orDie);
+type Payload = Program<Denied | Error, never>;
+type Other<Error> = Program<void, Denied | Error>;
+const local = (E: any) => E.die(new Denied({ key }));
+const defect = E.die(new Error());
+const opaque = E.orDie(work);
+class Fake {}
+const foreign = E.die(new Fake());`;
+    expect(inspect(source, rules, "domain/check.ts")).toEqual([
+      "5:linteffect(no-untyped-service-error-channel)", "6:linteffect(no-generic-error-union-member)",
+      "7:linteffect(no-domain-defect-for-expected-failure)",
+    ]);
+    expect(inspect(source, rules, "domain/main.ts")).toEqual([]);
+    expect(inspect(source, rules, "adapter.ts")).toEqual([]);
+  });
 
   it("distinguishes ambient decisions from injected lookalikes and deferred runners", () => {
     const source = `import * as Fx from "effect";

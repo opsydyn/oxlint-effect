@@ -1,4 +1,7 @@
 {
+  "no-untyped-service-error-channel": "roadmap/17-ddd-enforcement/README.md",
+  "no-generic-error-union-member": "roadmap/17-ddd-enforcement/README.md",
+  "no-domain-defect-for-expected-failure": "roadmap/17-ddd-enforcement/README.md",
   "no-domain-ambient-io": "roadmap/17-ddd-enforcement/README.md",
   "no-domain-nondeterminism": "roadmap/17-ddd-enforcement/README.md",
   "no-runtime-in-domain": "roadmap/17-ddd-enforcement/README.md",

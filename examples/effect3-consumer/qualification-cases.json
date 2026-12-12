@@ -1,5 +1,65 @@
 [
   {
+    "rule": "no-untyped-service-error-channel",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Exported Effect operations and inline Context service contracts with unknown, Error or any."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/lookup.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/lookup.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/lookup.bad.ts": {
+        "linteffect/no-untyped-service-error-channel": 3
+      }
+    },
+    "runtime": "src/qualification/dddStrict/lookup.contracts.ts"
+  },
+  {
+    "rule": "no-generic-error-union-member",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Broad members of service and function Effect error unions; tagged unions stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/lookup.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/lookup.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/lookup.bad.ts": {
+        "linteffect/no-generic-error-union-member": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/lookup.contracts.ts"
+  },
+  {
+    "rule": "no-domain-defect-for-expected-failure",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Direct die and orDie of local Data.TaggedError instances; invariant defects stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/lookup.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/lookup.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/lookup.bad.ts": {
+        "linteffect/no-domain-defect-for-expected-failure": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/lookup.contracts.ts"
+  },
+  {
     "rule": "no-domain-ambient-io",
     "version": 3,
     "classification": "unchanged",

@@ -145,7 +145,13 @@ frontend/backend application. Package size and release closure are separate gate
 
 ## dddStrict
 
-The strict preset adds 15 integrity, state, aggregate, context and decision rules to the 22-rule `ddd` set.
+The strict preset adds 18 rules to the 22-rule `ddd` set.
+
+[Error contract failures](dddStrict/domain/lookup.bad.ts) cover broad channels,
+unions and escalated defects. The [repair](dddStrict/domain/lookup.good.ts)
+preserves typed recovery. [Compiler controls](dddStrict/domain/lookup.types.ts)
+reject erased and generic failures. [Runtime checks](dddStrict/lookup.contracts.ts)
+verify success and the recovered failure tag and key.
 
 [Decision failures](dddStrict/domain/approval.bad.ts) cover ambient I/O,
 time, randomness, identity and execution. The [repair](dddStrict/domain/approval.good.ts)

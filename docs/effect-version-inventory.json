@@ -1,4 +1,49 @@
 {
+  "no-untyped-service-error-channel": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Exported Effect operations and inline Context service contracts with unknown, Error or any.",
+      "Both packed majors: 3 findings in src/qualification/dddStrict/domain/lookup.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-generic-error-union-member": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Broad members of service and function Effect error unions; tagged unions stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/lookup.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-domain-defect-for-expected-failure": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Direct die and orDie of local Data.TaggedError instances; invariant defects stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/lookup.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-domain-ambient-io": {
     "sensitive": false,
     "applicability": {

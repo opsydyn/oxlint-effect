@@ -42,7 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
-- [Strict DDD: integrity, states, aggregates, contexts and pure decisions](#strict-ddd)
+- [Strict DDD: integrity, states, aggregates, contexts, pure decisions and error contracts](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -419,7 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus 15 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus 18 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1047,10 +1047,10 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** The 37-rule `dddStrict` preset includes all 22
+**Next minor after 2.6.0.** The 40-rule `dddStrict` preset includes all 22
 `ddd` rules and three checks each for domain integrity, [representable states](#representable-states),
-[aggregate integrity](#aggregate-integrity), [bounded contexts](#bounded-contexts)
-and [pure decisions](#pure-decisions).
+[aggregate integrity](#aggregate-integrity), [bounded contexts](#bounded-contexts),
+[pure decisions](#pure-decisions) and [error contracts](#error-contracts).
 Existing `ddd`, `domainModeling`, `recommended` and
 `typeAware` selections are unchanged. Both majors' `allRules` include the
 additions. To apply the entire preset only to the domain:
@@ -1087,6 +1087,9 @@ to enable `ddd` separately.
 | `linteffect/no-domain-ambient-io` | Global fetch, logging, storage, timers or environment access. | Read facts and perform I/O at the edge. |
 | `linteffect/no-domain-nondeterminism` | Ambient time, randomness or identity generation. | Supply those values as inputs so a decision can be replayed. |
 | `linteffect/no-runtime-in-domain` | Executing an Effect inside the domain. | Return the Effect and run it at the application boundary. |
+| `linteffect/no-untyped-service-error-channel` | A service operation exposes Error, unknown or any. | Declare the failures callers can handle. |
+| `linteffect/no-generic-error-union-member` | An Effect failure union includes a broad member. | Translate broad errors into tagged alternatives. |
+| `linteffect/no-domain-defect-for-expected-failure` | A local tagged failure becomes a defect. | Keep recoverable outcomes in Effect.fail. |
 
 ```ts
 import { Schema } from "effect";
@@ -1132,7 +1135,7 @@ bindings or `.make(...)` results, not business names or formatted strings.
 For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
 explicitly enable native `typescript/no-unsafe-type-assertion` and
 `typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
-These 15 plugin checks require no type service and do not autofix.
+These 18 plugin checks require no type service and do not autofix.
 See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
 or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
@@ -1299,7 +1302,7 @@ Compare the [Effect 4 failure](examples/effect4-consumer/src/qualification/dddSt
 [repair](examples/effect4-consumer/src/qualification/dddStrict/contexts/orders/domain/submit.good.ts)
 and [handler](examples/effect4-consumer/src/qualification/dddStrict/contexts/orders/handler.ts)
 with the [Effect 3 examples](examples/effect3-consumer/src/qualification/dddStrict/contexts).
-See [ADR 0010](docs/adr/0010-bounded-contexts.md) for decisions and the 36 kB runtime budget.
+See [ADR 0010](docs/adr/0010-bounded-contexts.md) for the import policy.
 
 #### Pure Decisions
 
@@ -1336,6 +1339,32 @@ Compare [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStric
 and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/approval.good.ts)
 with [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/approval.bad.ts)
 and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/approval.good.ts).
+
+#### Error Contracts
+
+The [Pure Decisions scope](#pure-decisions) applies. Under `domain/`, prefer
+`read(key: string): Effect.Effect<string, Missing>` over an untyped failure
+or `Missing | Error`. Return `Effect.fail(new Missing({ key }))` so callers
+can recover by tag.
+
+- The service rule checks direct Effect properties, methods and function fields
+  in exported interfaces and object type aliases, plus inline or local shapes
+  passed to `Context.Service` (4) or `Context.Tag` (3). Shared members report once.
+  An omitted failure type or `never` is valid.
+- The union rule checks the second argument of an imported Effect type,
+  including a direct local union alias. It looks for global `Error`, `unknown`
+  or `any`, not the success, requirements or a nested `cause: unknown`.
+- The defect rule recognizes `Effect.die(new Missing(...))`,
+  `Effect.orDie(Effect.fail(new Missing(...)))` and the corresponding
+  `.pipe(Effect.orDie)` when the class directly extends Effect's
+  `Data.TaggedError` locally. It does not infer intent from a class name
+  or inspect opaque programs.
+
+Compare [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/domain/lookup.bad.ts)
+and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/lookup.good.ts)
+with [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.bad.ts)
+and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.good.ts).
+See [ADR 0011](docs/adr/0011-error-contracts.md) for limits and the 37 kB budget.
 
 ### Error Modeling
 

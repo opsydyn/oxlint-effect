@@ -281,8 +281,9 @@ Use `dddStrict` or `dddStrictRules` for Effect 4; legacy uses
 plus three checks each for [domain integrity](domain-modeling.md#strict-integrity),
 [states](domain-decisions.md#strict-state-modeling),
 [aggregates](domain-modeling.md#aggregate-integrity),
-[bounded contexts](domain-modeling.md#bounded-contexts) and
-[pure decisions](domain-modeling.md#pure-decisions).
+[bounded contexts](domain-modeling.md#bounded-contexts),
+[pure decisions](domain-modeling.md#pure-decisions) and
+[error contracts](domain-modeling.md#error-contracts).
 See the [current examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect4-consumer/src/qualification/dddStrict)
 and [legacy examples](https://github.com/opsydyn/oxlint-effect/tree/main/examples/effect3-consumer/src/qualification/dddStrict).
 

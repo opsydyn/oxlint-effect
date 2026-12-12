@@ -22,7 +22,8 @@ raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
 `ddd` preset plus three checks each for integrity,
 [states](domain-decisions.md#strict-state-modeling), [aggregates](#aggregate-integrity)
-and [bounded contexts](#bounded-contexts), plus [pure decisions](#pure-decisions).
+[bounded contexts](#bounded-contexts), [pure decisions](#pure-decisions)
+and [error contracts](#error-contracts).
 Confirm the installed version and
 the selected domain paths before changing code. Keep deliberate wire
 conversion at an explicit boundary, outside the domain override.
@@ -68,6 +69,14 @@ For `no-domain-nondeterminism`, supply the timestamp, random draw or identity
 without changing how often it is sampled. For `no-runtime-in-domain`, return
 the Effect to the application boundary. Retain the failure channel and test
 replay, including exact threshold values. Do not introduce a hidden runner.
+
+## Error Contracts
+
+For `no-untyped-service-error-channel` and `no-generic-error-union-member`,
+identify the cases callers recover from. Map broad failures to those cases
+and retain relevant causes. For `no-domain-defect-for-expected-failure`,
+confirm the failure is recoverable before switching to Effect.fail.
+Check tag and payload with Effect.flip. Preserve true invariant defects.
 
 ## Repair Decisions
 
