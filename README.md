@@ -2,6 +2,12 @@
 
 Oxlint plugin rules for Effect TypeScript code-shape constraints.
 
+**New in 2.7.0:** [Strict DDD](#strict-ddd) adds 24 opt-in checks to the
+22-rule `ddd` baseline. Use `dddStrict` for Effect 4 or `effect3.dddStrict`
+for legacy projects. Existing preset membership is unchanged except for
+`allRules`, which includes the new checks. Review [domain scope](#domain-modeling)
+when upgrading: aliases and declarations before imports can now produce findings.
+
 ## Quick Start
 
 Requires Node.js 22 or newer. Version 2.x targets **Effect 4** by default.
@@ -80,9 +86,9 @@ automatic span name. Throwing inside Effect.fn remains a typed-failure warning;
 supporting the function form does not permit unsafe bodies.
 
 Published `2.0.0` makes default exports Effect 4 policy and adds `effect3` for
-legacy projects. Version `2.3.0` adds one opt-in rule, for 147 registered rules
-and 18 groups, qualified for their documented forms against the pinned majors:
-147 legacy Effect 3 cases and 142 current Effect 4 cases, with five legacy-only policies.
+legacy projects. Version `2.7.0` has 175 registered rules and 19 groups:
+170 applicable Effect 4 rules and 172 applicable Effect 3 rules, with five
+legacy-only and three current-only policies.
 Published 1.x packages retain their original Effect 3 behaviour and do not
 provide the new namespace. See the [compatibility roadmap](roadmap/14-effect4-compatibility/README.md)
 and [per-rule audit](docs/effect-version-inventory.json) for detection scope.
@@ -93,13 +99,11 @@ the plugin to 2.x to use the explicit legacy presets without upgrading Effect.
 `bun run test:effect-versions` verifies pinned packed Effect 3.22.1 and 4.0.0
 consumers, with exact warning counts, clean controls and config typechecks.
 All Q01-Q52 now have behavioural evidence in the matching packed consumers.
-The original compatibility release used a 30 KB runtime cap. Version 2.3.0
-uses an explicitly reviewed 31 KB cap for the cause-loss addition; see
-[ADR 0004](docs/adr/0004-opt-in-cause-loss-policy.md) and the
-[final qualification record](docs/superpowers/reports/2026-11-16-opt-in-cause-loss.md).
-Accepting a version option alone is not proof of adaptation. The rule/group
-publication guard passes at 2.0.0; release and registry verification are recorded
-in the [release checklist](docs/superpowers/reports/2026-10-01-effect4-release-preparation.md).
+The 2.7.0 runtime budget is 38 kB Brotli for the full entry point; see
+[ADR 0012](docs/adr/0012-boundary-validation.md). For the earlier cause-loss
+addition, 2.3.0 used an explicitly reviewed 31 KB cap
+([ADR 0004](docs/adr/0004-opt-in-cause-loss-policy.md)). Accepting a version
+option alone is not proof of adaptation.
 
 Additional group-by-group evidence is tracked in the
 [wider qualification report](docs/superpowers/reports/2026-10-01-effect4-complete-qualification.md)
@@ -309,7 +313,7 @@ See the [optional packed-consumer check](examples/type-aware-consumer/README.md#
 Enable it with `"linteffect/no-positional-boolean-literal": "warn"` in
 your Oxlint `rules` after registering the plugin. It works in JavaScript and
 TypeScript without an Effect import. It is included in both majors'
-`allRules`, but not in `recommended`, `typeAware`, or `ddd`. After 2.6.0, direct
+`allRules`, but not in `recommended`, `typeAware`, or `ddd`. From 2.7.0, direct
 Effect `Schema.Literal(true)` and `Schema.Literal(false)` calls are exempt:
 they describe data, not a behavior switch. The exemption follows imports,
 including aliases, but not a local function named `Literal`. The rule does not resolve
@@ -319,7 +323,7 @@ and [clean alternatives](examples/shared/boolean-blindness/positional.good.ts).
 
 ### Effect UI Strict Opt-In
 
-The next minor release adds the Effect 4-only `effectUiStrict` preset for
+Version 2.5.0 added the Effect 4-only `effectUiStrict` preset for
 [`@effect/ui`](https://github.com/Effect-TS/ui). It is not available in 2.4.0.
 It does not change `recommended`, `typeAware`, or the shared group presets.
 Current `allRules` also includes these rules; `effect3.allRules` does not.
@@ -419,7 +423,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus 24 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus 24 [strict domain checks](#strict-ddd). Opt-in since 2.7.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -975,7 +979,7 @@ not currently expose it; it is not part of the v1 export surface.
 
 ### Domain Modeling
 
-**Next minor after 2.6.0.** By default, the 11 `domainModeling` rules check
+**Since 2.7.0.** By default, the 11 `domainModeling` rules check
 files importing `effect`, an `effect/*` subpath or `@effect-atom/atom-react`,
 even when the import follows a declaration. To check import-free models and
 exclude transport DTOs, set `domainPaths` on the rules you want to scope:
@@ -1047,7 +1051,7 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** The 46-rule `dddStrict` preset includes all 22
+**Since 2.7.0.** The 46-rule `dddStrict` preset includes all 22
 `ddd` rules and three checks each for domain integrity, [representable states](#representable-states),
 [aggregate integrity](#aggregate-integrity), [bounded contexts](#bounded-contexts),
 [pure decisions](#pure-decisions), [error contracts](#error-contracts),

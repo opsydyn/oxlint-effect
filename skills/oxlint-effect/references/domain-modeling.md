@@ -9,7 +9,7 @@ These are syntax-based design-smell detectors. Confirm the installed rule's
 documented trigger and the actual business contract before deciding on a repair.
 `ddd` includes both domain and error modeling; `domainModeling` is narrower.
 
-After 2.6.0, inspect each modeling rule's `domainPaths` first. A configured
+From 2.7.0, inspect each modeling rule's `domainPaths` first. A configured
 list replaces import-based scope, even for plain TypeScript. Without it,
 an Effect ecosystem import anywhere in the file enables the modeling checks.
 Do not add a dummy import to force diagnostics. Scope transport code separately.
@@ -19,7 +19,7 @@ raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 
 ## Strict Integrity
 
-After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
+From 2.7.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
 `ddd` preset plus three checks each for integrity,
 [states](domain-decisions.md#strict-state-modeling), [aggregates](#aggregate-integrity),
 [bounded contexts](#bounded-contexts), [pure decisions](#pure-decisions),
