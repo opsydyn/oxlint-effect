@@ -142,7 +142,13 @@ frontend/backend application. Package size and release closure are separate gate
 
 ## dddStrict
 
-The strict preset adds 18 rules to the 22-rule `ddd` set.
+The strict preset adds 21 rules to the 22-rule `ddd` set.
+
+[Command and event failures](dddStrict/domain/messages.bad.ts) cover boolean
+modes, missing tags and query writes. The [repair](dddStrict/domain/messages.good.ts)
+separates commands from reads. [Compiler checks](dddStrict/domain/messages.types.ts)
+reject boolean modes and missing tags. [Runtime checks](dddStrict/messages.contracts.ts)
+verify the event payload and unchanged state after repeated queries.
 
 [Error contract failures](dddStrict/domain/lookup.bad.ts) cover broad channels,
 unions and escalated defects. The [repair](dddStrict/domain/lookup.good.ts)

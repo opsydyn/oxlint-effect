@@ -1,5 +1,65 @@
 [
   {
+    "rule": "no-command-boolean-mode",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Explicit command mode flags in TypeScript and Schema records; independent facts stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/messages.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/messages.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/messages.bad.ts": {
+        "linteffect/no-command-boolean-mode": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/messages.contracts.ts"
+  },
+  {
+    "rule": "no-unstructured-domain-event",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Untagged event records and broad discriminators; Schema.TaggedStruct stays clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/messages.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/messages.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/messages.bad.ts": {
+        "linteffect/no-unstructured-domain-event": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/messages.contracts.ts"
+  },
+  {
+    "rule": "no-write-in-query",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Ref updates and local commands in explicit queries; reads and command-side updates stay clean."
+    ],
+    "bad": [
+      "src/qualification/dddStrict/domain/messages.bad.ts"
+    ],
+    "good": [
+      "src/qualification/dddStrict/domain/messages.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/dddStrict/domain/messages.bad.ts": {
+        "linteffect/no-write-in-query": 2
+      }
+    },
+    "runtime": "src/qualification/dddStrict/messages.contracts.ts"
+  },
+  {
     "rule": "no-untyped-service-error-channel",
     "version": 3,
     "classification": "unchanged",

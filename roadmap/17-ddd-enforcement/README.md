@@ -105,13 +105,19 @@ The strict preset leaves supplied facts and deferred runners clean.
 
 See [scope](../../README.md#error-contracts), [Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/domain/lookup.bad.ts)
 and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.bad.ts).
-Next: Commands and Events. Two groups (six proposed rules) remain.
 
 ## 7. Commands and Events
 
-- [ ] `no-command-boolean-mode`: distinguish behavior switches from independent facts.
-- [ ] `no-unstructured-domain-event`: require an identifiable event contract.
-- [ ] `no-write-in-query`: detect known write operations in explicit query contexts.
+| Status | Rule | Enforced scope |
+| --- | --- | --- |
+| [x] | `linteffect/no-command-boolean-mode` | Selected boolean mode fields on explicit command records. |
+| [x] | `linteffect/no-unstructured-domain-event` | Explicit event records without a required literal discriminator. |
+| [x] | `linteffect/no-write-in-query` | Applied Ref writes and local command calls inside marked queries. |
+
+See [markers and limits](../../README.md#commands-and-events),
+[Effect 4](../../examples/effect4-consumer/src/qualification/dddStrict/domain/messages.bad.ts)
+and [Effect 3](../../examples/effect3-consumer/src/qualification/dddStrict/domain/messages.bad.ts).
+Next: Boundary Validation. One group (three proposed rules) remains.
 
 ## 8. Boundary Validation
 

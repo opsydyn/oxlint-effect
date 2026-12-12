@@ -42,7 +42,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
-- [Strict DDD: integrity, states, aggregates, contexts, pure decisions and error contracts](#strict-ddd)
+- [Strict DDD: models, contexts, decisions, errors, commands and events](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
 - [Agent skill](#agent-skill)
@@ -419,7 +419,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
-| `dddStrict` | All 22 `ddd` rules plus 18 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
+| `dddStrict` | All 22 `ddd` rules plus 21 [strict domain checks](#strict-ddd). Opt-in after 2.6.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
 | `behaviorDecoration` | Behavior Decoration |
@@ -1047,10 +1047,11 @@ the option is omitted.
 
 ### Strict DDD
 
-**Next minor after 2.6.0.** The 40-rule `dddStrict` preset includes all 22
+**Next minor after 2.6.0.** The 43-rule `dddStrict` preset includes all 22
 `ddd` rules and three checks each for domain integrity, [representable states](#representable-states),
 [aggregate integrity](#aggregate-integrity), [bounded contexts](#bounded-contexts),
-[pure decisions](#pure-decisions) and [error contracts](#error-contracts).
+[pure decisions](#pure-decisions), [error contracts](#error-contracts)
+and [commands and events](#commands-and-events).
 Existing `ddd`, `domainModeling`, `recommended` and
 `typeAware` selections are unchanged. Both majors' `allRules` include the
 additions. To apply the entire preset only to the domain:
@@ -1090,6 +1091,9 @@ to enable `ddd` separately.
 | `linteffect/no-untyped-service-error-channel` | A service operation exposes Error, unknown or any. | Declare the failures callers can handle. |
 | `linteffect/no-generic-error-union-member` | An Effect failure union includes a broad member. | Translate broad errors into tagged alternatives. |
 | `linteffect/no-domain-defect-for-expected-failure` | A local tagged failure becomes a defect. | Keep recoverable outcomes in Effect.fail. |
+| `linteffect/no-command-boolean-mode` | A boolean mode switch on an explicit command record. | Use named alternatives or separate commands. |
+| `linteffect/no-unstructured-domain-event` | An explicit event record lacks a required literal discriminator. | Give it a stable tag such as `"Submitted"`. |
+| `linteffect/no-write-in-query` | An explicit query calls a local command or constructs a known Ref write. | Keep reads in the query and move writes into a command. |
 
 ```ts
 import { Schema } from "effect";
@@ -1135,7 +1139,7 @@ bindings or `.make(...)` results, not business names or formatted strings.
 For broader type safety, compose `dddStrictRules` with `typeAware.rules` and
 explicitly enable native `typescript/no-unsafe-type-assertion` and
 `typescript/no-unsafe-return` in a [type-aware run](#configure-type-aware-linting).
-These 18 plugin checks require no type service and do not autofix.
+These 21 plugin checks require no type service and do not autofix.
 See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/integrity.bad.ts)
 and [repairs](examples/effect4-consumer/src/qualification/dddStrict/integrity.good.ts),
 or the [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/integrity.bad.ts)
@@ -1365,6 +1369,49 @@ and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/lookup
 with [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.bad.ts)
 and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/lookup.good.ts).
 See [ADR 0011](docs/adr/0011-error-contracts.md) for limits and the 37 kB budget.
+
+#### Commands and Events
+
+Use one JSDoc marker per declaration. The [Pure Decisions scope](#pure-decisions)
+applies, including `domainPaths` for import-free files. Names such as
+`OrderCommand`, `save` and `query` alone do not opt a declaration in.
+
+```ts
+import { Ref, Schema } from "effect";
+
+/** @command */
+export interface Submit {
+  readonly mode: "Preview" | "Commit"; // instead of dryRun: boolean
+  readonly verified: boolean;          // an independent fact
+}
+
+/** @domainEvent */
+export const Submitted = Schema.TaggedStruct("Submitted", { order: Schema.String });
+
+/** @command */
+export const clear = (count: Ref.Ref<number>) => Ref.set(count, 0);
+
+/** @query */
+export const summary = (count: Ref.Ref<number>) => Ref.get(count);
+```
+
+- On interfaces, object type aliases and direct Schema records, the command
+  rule checks boolean `dryRun`, `force`, `overwrite`, `skipValidation`,
+  `validateOnly` and `previewOnly` fields. Check their meaning before changing a contract.
+- Events need a required nonempty string literal `_tag`, `kind` or `type`.
+  `Schema.Literal` and `Schema.TaggedStruct` are supported. Inherited,
+  spread and opaque shapes are left for review.
+- A marked query function or arrow must not call a local `@command` function
+  or apply Effect Ref's `set`, `update`, `modify`, `getAndSet`, `getAndUpdate`
+  or `updateAndGet`. This covers direct, curried and pipe forms and follows
+  inline Effect gen, sync and suspend bodies. It checks construction, not
+  execution. Unapplied setters, unrelated nested functions, imported commands
+  and arbitrary database methods are not inferred.
+
+See the [Effect 4 failures](examples/effect4-consumer/src/qualification/dddStrict/domain/messages.bad.ts)
+and [repair](examples/effect4-consumer/src/qualification/dddStrict/domain/messages.good.ts)
+or [Effect 3 failures](examples/effect3-consumer/src/qualification/dddStrict/domain/messages.bad.ts)
+and [repair](examples/effect3-consumer/src/qualification/dddStrict/domain/messages.good.ts).
 
 ### Error Modeling
 

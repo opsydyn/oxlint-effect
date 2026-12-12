@@ -69,6 +69,7 @@ const aggregates = ["no-direct-aggregate-mutation", "no-aggregate-state-overlay"
 const contexts = ["no-cross-context-internal-import", "no-infrastructure-in-domain", "no-transport-model-in-domain"];
 const decisions = ["no-domain-ambient-io", "no-domain-nondeterminism", "no-runtime-in-domain"];
 const contracts = ["no-untyped-service-error-channel", "no-generic-error-union-member", "no-domain-defect-for-expected-failure"];
+const messages = ["no-command-boolean-mode", "no-unstructured-domain-event", "no-write-in-query"];
 const excluded = [
   ...integrity,
   ...states,
@@ -76,6 +77,7 @@ const excluded = [
   ...contexts,
   ...decisions,
   ...contracts,
+  ...messages,
   "no-positional-boolean-literal",
   "no-error-cause-loss",
   "no-effect-ui-io-in-pure-callbacks",
@@ -131,7 +133,7 @@ if (!same(strictUi.rules, {
     !same(strictUi.rules, current.effectUiStrict.rules) ||
     [uiRule, uiRuntimeRule, uiEagerRule].some(id => Object.hasOwn(current.effect3.allRules, id))) throw new Error("Effect UI strict selection changed");
 if (expectedDdd.length !== 22 || !same(keys(policy.dddRules), expectedDdd) || !same(keys(policy.dddRules), keys({ ...policy.domainModelingRules, ...policy.errorModelingRules }))) throw new Error("DDD must be the exact 22-member union");
-const strict = [...expectedDdd, ...[...integrity, ...states, ...aggregates, ...contexts, ...decisions, ...contracts].map(id => `linteffect/${id}`)].sort();
+const strict = [...expectedDdd, ...[...integrity, ...states, ...aggregates, ...contexts, ...decisions, ...contracts, ...messages].map(id => `linteffect/${id}`)].sort();
 if (!same(keys(policy.dddStrictRules), strict) || !same(policy.presets.dddStrict.rules, policy.dddStrictRules)) throw new Error("Strict DDD membership changed");
 for (const [id, entry] of Object.entries(policy.allRules)) {
   if (Array.isArray(entry) && entry[1].effectVersion !== 4) throw new Error(`Wrong major in ${id}`);

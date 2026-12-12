@@ -1,4 +1,49 @@
 {
+  "no-command-boolean-mode": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Explicit command mode flags in TypeScript and Schema records; independent facts stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/messages.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-unstructured-domain-event": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Untagged event records and broad discriminators; Schema.TaggedStruct stays clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/messages.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
+  "no-write-in-query": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "Ref updates and local commands in explicit queries; reads and command-side updates stay clean.",
+      "Both packed majors: 2 findings in src/qualification/dddStrict/domain/messages.bad.ts. See tests/domain-integrity.test.ts and scripts/verify-effect-version-consumers.ts."
+    ]
+  },
   "no-untyped-service-error-channel": {
     "sensitive": false,
     "applicability": {

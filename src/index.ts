@@ -5444,7 +5444,7 @@ function isGlobalConstructor(node: unknown, name: string, context: OxlintContext
 function isEffectExport(
   context: OxlintContext,
   node: unknown,
-  module: "Effect" | "Runtime" | "Schema" | "Brand" | "Match" | "Context" | "Data",
+  module: "Effect" | "Runtime" | "Schema" | "Brand" | "Match" | "Context" | "Data" | "Ref",
   name: string,
   typePosition = false,
 ): boolean {
@@ -6528,6 +6528,107 @@ const noDomainDefectForExpectedFailure = decisionRule(
       isEffectExport(context, base.callee, "Data", "TaggedError");
   },
   "Keep this tagged failure recoverable with Effect.fail.",
+);
+
+function messageRole(decl: Node, context: OxlintContext) {
+  const parent = decl.parent as Node;
+  const site = parent.type === "ExportNamedDeclaration" || parent.type === "ExportDefaultDeclaration" ? parent : decl;
+  const comments = context.sourceCode.getCommentsBefore(site as unknown as ESTree.Node);
+  const doc = comments.filter(comment => comment.type === "Block").at(-1);
+  return doc?.value.startsWith("*") ? /^\s*\*+\s*@(command|domainEvent|query)(?:\s|$)/m.exec(doc.value)?.[1] : undefined;
+}
+
+const messageDeclarations = ["TSInterfaceDeclaration", "TSTypeAliasDeclaration", "VariableDeclaration"];
+
+function messageShape(node: Node) {
+  if (node.type === "VariableDeclaration") {
+    const declarations = node.declarations as Node[];
+    return declarations.length === 1 ? declarations[0]!.init : undefined;
+  }
+  if (node.type === "TSInterfaceDeclaration" && (node.extends as Node[])?.length) return undefined;
+  return node.typeAnnotation ?? node;
+}
+
+const noCommandBooleanMode = createDomainRule(
+  messageDeclarations,
+  (node, context) => {
+    if (!isObjectValue(node) || messageRole(node, context) !== "command") return false;
+    const fields = stateFields(messageShape(node), context);
+    if (!fields) return false;
+    return [...fields].flatMap(([name, { value, field }]) =>
+      /^(dryRun|force|overwrite|skipValidation|validateOnly|previewOnly)$/.test(name) &&
+      (value.type === "TSBooleanKeyword" || isEffectSchemaMember(context, value, "Boolean")) ? [field] : []);
+  },
+  "Replace the command switch with a named mode or separate commands.",
+  domainBoundaryOptions, true,
+);
+
+const noUnstructuredDomainEvent = decisionRule(
+  messageDeclarations,
+  (node, context) => {
+    if (messageRole(node, context) !== "domainEvent") return false;
+    const shape = messageShape(node);
+    if (!isObjectValue(shape)) return false;
+    if (shape.type === "CallExpression" && isEffectSchemaMember(context, shape.callee, "TaggedStruct")) return false;
+    const fields = stateFields(shape, context);
+    if (!fields) {
+      if (shape.type === "TSInterfaceDeclaration" || shape.type === "TSTypeLiteral") return !typeMembers(shape).length;
+      const arg = (shape.arguments as Node[] | undefined)?.[0];
+      return isEffectSchemaMember(context, shape.callee, "Struct") && arg?.type === "ObjectExpression" &&
+        !(arg.properties as Node[]).length;
+    }
+    return !["_tag", "type", "kind"].some(key => {
+      const field = fields.get(key);
+      if (!field || field.optional) return false;
+      const value = field.value;
+      const tag = value.type === "CallExpression" && isEffectSchemaMember(context, value.callee, "Literal")
+        ? (value.arguments as Node[])[0] : value.literal;
+      return isStringLiteral(tag) && !!(tag as Node).value;
+    });
+  },
+  "Give the event a required literal _tag, type or kind so consumers can identify it.",
+);
+
+function operationRole(fn: Node, context: OxlintContext) {
+  const parent = fn.parent as Node;
+  return messageRole(parent.type === "VariableDeclarator" ? parent.parent as Node : fn, context);
+}
+
+function appliedRefWrite(node: Node, context: OxlintContext) {
+  const callee = node.callee;
+  if (!isObjectValue(callee)) return false;
+  const name = isIdentifier(callee) ? importBinding(callee, context)?.name : staticKey(callee.property, callee.computed);
+  if (typeof name !== "string" || !["set", "update", "modify", "getAndSet", "getAndUpdate", "updateAndGet"].includes(name) ||
+      !isEffectExport(context, callee, "Ref", name)) return false;
+  const args = node.arguments as Node[];
+  if (args.length !== 1) return args.length === 2;
+  const parent = node.parent as Node;
+  if (parent.type !== "CallExpression") return false;
+  if (parent.callee === node) return (parent.arguments as Node[]).length === 1;
+  if (isMemberExpressionNode(parent.callee) && isNamedMemberProperty(parent.callee, "pipe")) return true;
+  return (parent.arguments as Node[])[0] !== node && concurrencyApi(parent.callee, context) === "pipe";
+}
+
+const noWriteInQuery = decisionRule(
+  ["CallExpression"],
+  (node, context) => {
+    const callee = node.callee;
+    const fn = domainDeclaration(callee, "FunctionDeclaration", context) ??
+      domainDeclaration(callee, "VariableDeclarator", context)?.init;
+    const command = isObjectValue(fn) && isFunctionLike(fn) && operationRole(fn, context) === "command";
+    if (!command && !appliedRefWrite(node, context)) return false;
+
+    // Follow inline Effect bodies, not arbitrary nested functions.
+    for (let owner = node.parent as Node; owner; owner = owner.parent as Node) {
+      if (!isFunctionLike(owner)) continue;
+      if (operationRole(owner, context) === "query") return true;
+      const call = owner.parent as Node;
+      if (call.type !== "CallExpression" || !["gen", "sync", "suspend"].some(name =>
+          isEffectExport(context, call.callee, "Effect", name))) break;
+    }
+    return false;
+  },
+  "Keep queries read-only. Move the write into an explicit command.",
 );
 
 const noRawDomainIdAlias = createDomainRule(
@@ -8258,6 +8359,9 @@ const rules = {
   "no-untyped-service-error-channel": noUntypedServiceErrorChannel,
   "no-generic-error-union-member": noGenericErrorUnionMember,
   "no-domain-defect-for-expected-failure": noDomainDefectForExpectedFailure,
+  "no-command-boolean-mode": noCommandBooleanMode,
+  "no-unstructured-domain-event": noUnstructuredDomainEvent,
+  "no-write-in-query": noWriteInQuery,
   "no-boolean-domain-flag": noBooleanDomainFlag,
   "no-positional-boolean-literal": noPositionalBooleanLiteral,
   "no-magic-domain-string": noMagicDomainString,
@@ -8344,6 +8448,9 @@ const strictDomainRuleNames = [
   "no-untyped-service-error-channel",
   "no-generic-error-union-member",
   "no-domain-defect-for-expected-failure",
+  "no-command-boolean-mode",
+  "no-unstructured-domain-event",
+  "no-write-in-query",
 ] as const satisfies readonly RuleName[];
 
 const strictTestingObservabilityAndQaRuleNames = [

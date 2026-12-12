@@ -14,6 +14,7 @@ const additions = [
   ...aggregates, ...contexts,
   "no-domain-ambient-io", "no-domain-nondeterminism", "no-runtime-in-domain",
   "no-untyped-service-error-channel", "no-generic-error-union-member", "no-domain-defect-for-expected-failure",
+  "no-command-boolean-mode", "no-unstructured-domain-event", "no-write-in-query",
 ];
 const rules = Object.fromEntries(additions.map(id => [`linteffect/${id}`, "error"]));
 
@@ -60,6 +61,7 @@ describe("strict domain models", () => {
       ["integrity", 9], ["states", 11], ["aggregates", 12], ["contexts/orders/domain/submit", 6],
       ["domain/approval", 9],
       ["domain/lookup", 7],
+      ["domain/messages", 6],
     ] as const)(`reports only annotated %s sites on Effect ${major}`, (pair, count) => {
       const read = (file: string) => readFileSync(join(root, `examples/effect${major}-consumer/src/qualification/dddStrict`, file), "utf8");
       const bad = read(`${pair}.bad.ts`);
@@ -74,6 +76,63 @@ describe("strict domain models", () => {
       expect(inspect(bad, policy.dddRules, `${pair}.bad.ts`)).toEqual([]);
     });
   }
+
+  it("distinguishes applied Ref writes from factories and rejects empty event contracts", () => {
+    const source = `import { Ref, Schema, pipe } from "effect";
+/** @domainEvent */
+interface Blank {}
+/** @domainEvent */
+const Empty = Schema.Struct({});
+/** @domainEvent */
+type PartialEvent = { kind?: "Paid" };
+/** @domainEvent */
+const Open = Schema.Struct({ ...fields });
+/** @query */
+function read() {
+  Ref.set(0)(count);
+  count.pipe(Ref.update(increment));
+  pipe(count, Ref.set(1));
+  return Ref.update(increment);
+}`;
+    const selected = { ...rules, "linteffect/no-write-in-query": ["error", { domainPaths: ["model/**"] }] };
+    expect(inspect(source, rules, "domain/summary.ts")).toEqual([
+      "12:linteffect(no-write-in-query)", "13:linteffect(no-write-in-query)", "14:linteffect(no-write-in-query)",
+      "3:linteffect(no-unstructured-domain-event)", "5:linteffect(no-unstructured-domain-event)",
+      "7:linteffect(no-unstructured-domain-event)",
+    ]);
+    expect(inspect(source, selected, "model/summary.ts")).toHaveLength(3);
+  });
+
+  it("requires explicit roles and respects shadowing, opaque records and deferred work", () => {
+    const source = `import { Ref as R, Schema as S } from "effect";
+import { set as replace } from "effect/Ref";
+/** @command */
+type Options = { force?: boolean; verified: boolean };
+interface OtherCommand { force: boolean }
+/** @domainEvent */
+type Event = { _tag: "Created"; name: string };
+/** @domainEvent */
+interface Open { type: string }
+/** @domainEvent */
+const Closed = S.Struct({ type: S.Literal("Closed") });
+/** @domainEvent */
+type Imported = External;
+/** @query */
+const inspect = () => {
+  const deferred = () => R.set(count, 0);
+  const shadow = (R: any) => R.update(count, fn);
+  const partial = R.set(0);
+  cache.set(key, value);
+  return replace(count, 0);
+};
+function query() { return R.set(count, 0); }`;
+    expect(inspect(source, rules, "domain/orders.ts")).toEqual([
+      "20:linteffect(no-write-in-query)", "4:linteffect(no-command-boolean-mode)",
+      "9:linteffect(no-unstructured-domain-event)",
+    ]);
+    expect(inspect(source, rules, "domain/main.ts")).toEqual([]);
+    expect(inspect(source, rules, "adapter.ts")).toEqual([]);
+  });
 
   it("reports a shared service shape once and ignores unrelated shapes and channels", () => {
     const source = `import { Context as C, Effect as E } from "effect";

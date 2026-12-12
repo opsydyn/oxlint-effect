@@ -1,4 +1,7 @@
 {
+  "no-command-boolean-mode": "roadmap/17-ddd-enforcement/README.md",
+  "no-unstructured-domain-event": "roadmap/17-ddd-enforcement/README.md",
+  "no-write-in-query": "roadmap/17-ddd-enforcement/README.md",
   "no-untyped-service-error-channel": "roadmap/17-ddd-enforcement/README.md",
   "no-generic-error-union-member": "roadmap/17-ddd-enforcement/README.md",
   "no-domain-defect-for-expected-failure": "roadmap/17-ddd-enforcement/README.md",

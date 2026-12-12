@@ -21,9 +21,9 @@ raw statuses. Check the binding before treating a local `Effect.fail` as Effect.
 
 After 2.6.0, opt in to `dddStrict` or `effect3.dddStrict` for the full
 `ddd` preset plus three checks each for integrity,
-[states](domain-decisions.md#strict-state-modeling), [aggregates](#aggregate-integrity)
-[bounded contexts](#bounded-contexts), [pure decisions](#pure-decisions)
-and [error contracts](#error-contracts).
+[states](domain-decisions.md#strict-state-modeling), [aggregates](#aggregate-integrity),
+[bounded contexts](#bounded-contexts), [pure decisions](#pure-decisions),
+[error contracts](#error-contracts) and [commands and events](#commands-and-events).
 Confirm the installed version and
 the selected domain paths before changing code. Keep deliberate wire
 conversion at an explicit boundary, outside the domain override.
@@ -77,6 +77,15 @@ identify the cases callers recover from. Map broad failures to those cases
 and retain relevant causes. For `no-domain-defect-for-expected-failure`,
 confirm the failure is recoverable before switching to Effect.fail.
 Check tag and payload with Effect.flip. Preserve true invariant defects.
+
+## Commands and Events
+
+Confirm the explicit role before changing the API. For `no-command-boolean-mode`,
+preserve the behavior of both alternatives and leave independent facts alone.
+For `no-unstructured-domain-event`, choose a stable discriminator and verify
+wire compatibility. For `no-write-in-query`, move the write to a command,
+keep its ordering and test that repeated queries leave state unchanged.
+Do not remove `@command`, `@domainEvent` or `@query` just to silence a report.
 
 ## Repair Decisions
 
