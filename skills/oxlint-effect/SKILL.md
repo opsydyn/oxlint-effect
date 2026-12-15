@@ -133,3 +133,7 @@ Files annotated with `EXPECT` and `QA` may be intentional failure corpora. Prese
 their failures unless updating those examples is the task. Verify expected
 diagnostics separately from clean controls; never fix the corpus just to make
 the repository's example lint command exit zero.
+
+## Functional strict
+
+Select `functionalStrictRules` or `effect3.functionalStrictRules` explicitly for application sources. Include the preset plugin once. Prefer folds, matchers, typed failure handling and persistent updates. Inspect nested arrays, tuples and properties independently. A shallow Readonly wrapper only protects its immediate members. The syntax checks cannot establish runtime immutability or trace arbitrary aliases.

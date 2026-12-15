@@ -2656,5 +2656,61 @@
       "src/index.ts: noEffectUiEagerBoundaryIo; resolves boundary imports and local service layers; legacy selection is a no-op.",
       "tests/effect-ui.test.ts; locked Effect UI and Effect 4.1.6 typecheck; packed Effect 4 lint declares six eager sites and no warnings in deferred controls."
     ]
+  },
+  "no-imperative-control-flow": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "See the functionalStrict state pair in both packed consumer suites."
+    ]
+  },
+  "no-reassignment": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "See the functionalStrict state pair in both packed consumer suites."
+    ]
+  },
+  "no-mutable-collections": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "See the functionalStrict state pair in both packed consumer suites."
+    ]
+  },
+  "require-deep-readonly": {
+    "sensitive": false,
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "evidence": [
+      "See the functionalStrict state pair in both packed consumer suites."
+    ]
   }
 }

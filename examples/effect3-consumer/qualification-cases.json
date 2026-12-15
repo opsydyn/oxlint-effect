@@ -4075,5 +4075,81 @@
       }
     },
     "runtime": "src/skill-assets/cause-narrowing.contracts.ts"
+  },
+  {
+    "rule": "no-imperative-control-flow",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Plain TypeScript and nested state in the functionalStrict fixture"
+    ],
+    "bad": [
+      "src/qualification/functionalStrict/state.bad.ts"
+    ],
+    "good": [
+      "src/qualification/functionalStrict/state.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/functionalStrict/state.bad.ts": {
+        "linteffect/no-imperative-control-flow": 4
+      }
+    }
+  },
+  {
+    "rule": "no-reassignment",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Plain TypeScript and nested state in the functionalStrict fixture"
+    ],
+    "bad": [
+      "src/qualification/functionalStrict/state.bad.ts"
+    ],
+    "good": [
+      "src/qualification/functionalStrict/state.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/functionalStrict/state.bad.ts": {
+        "linteffect/no-reassignment": 4
+      }
+    }
+  },
+  {
+    "rule": "no-mutable-collections",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Plain TypeScript and nested state in the functionalStrict fixture"
+    ],
+    "bad": [
+      "src/qualification/functionalStrict/state.bad.ts"
+    ],
+    "good": [
+      "src/qualification/functionalStrict/state.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/functionalStrict/state.bad.ts": {
+        "linteffect/no-mutable-collections": 5
+      }
+    }
+  },
+  {
+    "rule": "require-deep-readonly",
+    "version": 3,
+    "classification": "unchanged",
+    "variants": [
+      "Plain TypeScript and nested state in the functionalStrict fixture"
+    ],
+    "bad": [
+      "src/qualification/functionalStrict/state.bad.ts"
+    ],
+    "good": [
+      "src/qualification/functionalStrict/state.good.ts"
+    ],
+    "expectedByFile": {
+      "src/qualification/functionalStrict/state.bad.ts": {
+        "linteffect/require-deep-readonly": 4
+      }
+    }
   }
 ]

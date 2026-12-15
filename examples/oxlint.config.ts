@@ -1,5 +1,5 @@
 import { defineConfig } from "oxlint";
-import { dddStrictRules, effect3, type EffectRuleEntry } from "../src/index.ts";
+import { functionalStrictRules, dddStrictRules, effect3, type EffectRuleEntry } from "../src/index.ts";
 
 const disableDefaults = Object.fromEntries(Object.keys(effect3.allRules).map(name => [name, "off" as const]));
 
@@ -19,6 +19,12 @@ export default defineConfig({
     ],
   },
   overrides: [{
+    files: ["**/effect3-consumer/src/qualification/functionalStrict/**/*.ts"],
+    rules: { ...disableDefaults, ...effect3.functionalStrictRules },
+  }, {
+    files: ["**/effect4-consumer/src/qualification/functionalStrict/**/*.ts"],
+    rules: { ...disableDefaults, ...functionalStrictRules },
+  }, {
     files: ["**/shared/ddd-foundations/**/*.ts"],
     rules: {
       ...disableDefaults,

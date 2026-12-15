@@ -1,4 +1,8 @@
 {
+  "no-imperative-control-flow": "roadmap/18-functional-strict/README.md",
+  "no-reassignment": "roadmap/18-functional-strict/README.md",
+  "no-mutable-collections": "roadmap/18-functional-strict/README.md",
+  "require-deep-readonly": "roadmap/18-functional-strict/README.md",
   "no-unvalidated-domain-input": "roadmap/17-ddd-enforcement/README.md",
   "no-throwing-decoder-in-effect": "roadmap/17-ddd-enforcement/README.md",
   "no-schema-import-as-validation": "roadmap/17-ddd-enforcement/README.md",

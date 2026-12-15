@@ -1,8 +1,10 @@
 # Beyond Parity Roadmap
 
-Last updated: 2026-12-12
+Last updated: 2026-12-15
 
 ## Current Status
+
+[18 Strict functional programming](18-functional-strict/README.md) adds four opt-in syntax rules.
 
 [17 DDD Enforcement](17-ddd-enforcement/README.md) is complete locally.
 Its first three changes cover domain scoping, Effect binding resolution and

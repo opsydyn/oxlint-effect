@@ -1,3 +1,4 @@
+import { functionalRules } from "./functional.ts";
 import { posix } from "node:path";
 import { definePlugin, defineRule } from "@oxlint/plugins";
 import { currentOnlyRules, effectUiStrictRuleNames, effectVersionFor, legacyOnlyRules, versionSensitiveRules, withEffectVersionSchema } from "./effect-version.ts";
@@ -8322,6 +8323,7 @@ const noMissingLayerProvisionAtRun = createVersionedEffectCallbackRule(
 );
 
 const rules = {
+  ...functionalRules,
   "no-react-state": noReactState,
   "no-if-statement": noIfStatement,
   "no-switch-statement": noSwitchStatement,
@@ -8579,7 +8581,7 @@ const strictEffectCompositionRuleNames = [
   "no-effect-type-alias",
 ] as const satisfies readonly RuleName[];
 
-type StrictRuleName = StrictTestingObservabilityAndQaRuleName |
+type StrictRuleName = keyof typeof functionalRules | StrictTestingObservabilityAndQaRuleName |
   typeof strictDomainRuleNames[number] |
   "no-positional-boolean-literal" |
   typeof effectUiStrictRuleNames[number] |
@@ -8835,7 +8837,10 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
   ] as const, version);
 
   const allRules = rulesFromNames(Object.keys(rules) as RuleName[], version);
+  const functionalNames = Object.keys(functionalRules) as (keyof typeof functionalRules)[];
+  const functionalStrictRules = rulesFromNames(functionalNames, version);
   const recommendedExcludedRuleNames = [
+    ...functionalNames,
     ...strictDomainRuleNames,
     "no-positional-boolean-literal",
     ...effectUiStrictRuleNames,
@@ -8872,6 +8877,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     errorModeling: errorModelingRules,
     ddd: dddRules,
     dddStrict: dddStrictRules,
+    functionalStrict: functionalStrictRules,
     effectFlow: effectFlowRules,
     pureTransformation: pureTransformationRules,
     behaviorDecoration: behaviorDecorationRules,
@@ -8901,6 +8907,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
   const errorModeling = presetFor(errorModelingRules);
   const ddd = presetFor(dddRules);
   const dddStrict = presetFor(dddStrictRules);
+  const functionalStrict = presetFor(functionalStrictRules);
   const effectFlow = presetFor(effectFlowRules);
   const pureTransformation = presetFor(pureTransformationRules);
   const behaviorDecoration = presetFor(behaviorDecorationRules);
@@ -8924,6 +8931,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     errorModeling,
     ddd,
     dddStrict,
+    functionalStrict,
     effectFlow,
     pureTransformation,
     behaviorDecoration,
@@ -8947,6 +8955,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     errorModelingRules,
     dddRules,
     dddStrictRules,
+    functionalStrictRules,
     effectFlowRules,
     pureTransformationRules,
     behaviorDecorationRules,
@@ -8971,6 +8980,7 @@ function createVersionedConfigurations<const V extends EffectVersion>(version: V
     errorModeling,
     ddd,
     dddStrict,
+    functionalStrict,
     effectFlow,
     pureTransformation,
     behaviorDecoration,
@@ -8995,6 +9005,7 @@ export const {
   errorModelingRules,
   dddRules,
   dddStrictRules,
+  functionalStrictRules,
   effectFlowRules,
   pureTransformationRules,
   behaviorDecorationRules,
@@ -9019,6 +9030,7 @@ export const {
   errorModeling,
   ddd,
   dddStrict,
+  functionalStrict,
   effectFlow,
   pureTransformation,
   behaviorDecoration,

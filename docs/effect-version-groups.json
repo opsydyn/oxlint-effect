@@ -5326,5 +5326,121 @@
         "skills/oxlint-effect/assets/effect4/contracts.ts"
       ]
     }
+  },
+  "functionalStrict": {
+    "applicability": {
+      "3": true,
+      "4": true
+    },
+    "qualification": {
+      "3": "qualified",
+      "4": "qualified"
+    },
+    "members": {
+      "no-imperative-control-flow": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-imperative-control-flow"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-imperative-control-flow"
+          ]
+        }
+      },
+      "no-reassignment": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-reassignment"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-reassignment"
+          ]
+        }
+      },
+      "no-mutable-collections": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: no-mutable-collections"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: no-mutable-collections"
+          ]
+        }
+      },
+      "require-deep-readonly": {
+        "applicability": {
+          "3": true,
+          "4": true
+        },
+        "qualification": {
+          "3": "qualified",
+          "4": "qualified"
+        },
+        "classification": {
+          "3": "unchanged",
+          "4": "unchanged"
+        },
+        "evidence": {
+          "3": [
+            "examples/effect3-consumer/qualification-cases.json: require-deep-readonly"
+          ],
+          "4": [
+            "examples/effect4-consumer/qualification-cases.json: require-deep-readonly"
+          ]
+        }
+      }
+    },
+    "configEvidence": {
+      "3": [
+        "examples/effect3-consumer/src/composition.contracts.ts"
+      ],
+      "4": [
+        "examples/effect4-consumer/src/composition.contracts.ts"
+      ]
+    },
+    "skillEvidence": {
+      "3": [
+        "skills/oxlint-effect/SKILL.md"
+      ],
+      "4": [
+        "skills/oxlint-effect/SKILL.md"
+      ]
+    }
   }
 }

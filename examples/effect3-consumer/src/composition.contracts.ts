@@ -31,6 +31,7 @@ const groupNames = [
   "errorModeling",
   "ddd",
   "dddStrict",
+  "functionalStrict",
   "effectFlow",
   "pureTransformation",
   "behaviorDecoration",
@@ -72,6 +73,7 @@ const contracts = ["no-untyped-service-error-channel", "no-generic-error-union-m
 const messages = ["no-command-boolean-mode", "no-unstructured-domain-event", "no-write-in-query"];
 const validation = ["no-unvalidated-domain-input", "no-throwing-decoder-in-effect", "no-schema-import-as-validation"];
 const excluded = [
+  "no-imperative-control-flow", "no-reassignment", "no-mutable-collections", "require-deep-readonly",
   ...integrity,
   ...states,
   ...aggregates,
