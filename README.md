@@ -48,6 +48,7 @@ installs from npm and checks annotated failures alongside clean repairs.
 
 - [Effect 3 migration](#configure-legacy-effect-3)
 - [Individual groups and composition](#configure-one-rule-group)
+- [Strict functional programming](#strict-functional-programming)
 - [Strict DDD: models, contexts, decisions, errors, commands, events and validation](#strict-ddd)
 - [Type-aware opt-in](#configure-type-aware-linting)
 - [Effect UI strict opt-in](#effect-ui-strict-opt-in)
@@ -423,6 +424,7 @@ Named group presets:
 | `domainModeling` | Domain Modeling |
 | `errorModeling` | Error Modeling |
 | `ddd` | Domain Modeling and Error Modeling |
+| `functionalStrict` | [Control flow, assignment, mutable collections and nested readonly data](#strict-functional-programming). |
 | `dddStrict` | All 22 `ddd` rules plus 24 [strict domain checks](#strict-ddd). Opt-in since 2.7.0. |
 | `effectFlow` | Effect Flow |
 | `pureTransformation` | Pure Transformation |
@@ -942,6 +944,10 @@ not currently expose it; it is not part of the v1 export surface.
 
 | Rule | Catches | Why |
 | --- | --- | --- |
+| `linteffect/no-imperative-control-flow` | Imperative branches, loops and try statements. | Use Match, folds and typed recovery. |
+| `linteffect/no-reassignment` | Mutable bindings, writes and deletes. | Derive new values. |
+| `linteffect/no-mutable-collections` | Native mutable collection construction and common mutation calls. | Use persistent collections and copying methods. |
+| `linteffect/require-deep-readonly` | Mutable nested TypeScript members, arrays and collection types. | Declare readonly data at each level. |
 | `linteffect/no-if-statement` | Imperative `if` statements in Effect-imported files, including ordinary logic. | Use Match/Option/Result decisions (legacy Either); this is a file-wide syntax policy. |
 | `linteffect/no-switch-statement` | Imperative `switch` statements in Effect files. | Encourages exhaustive domain matching. |
 | `linteffect/no-ternary` | Ternary expressions in Effect files. | Keeps decisions explicit and named. |
@@ -1048,6 +1054,31 @@ direct `Schema.Boolean` members. The rule resolves the Effect Schema import,
 including import aliases. Spreads, computed keys, and wrapped or referenced
 schemas are outside the check. The existing conditional check also runs when
 the option is omitted.
+
+### Strict functional programming
+
+Use `functionalStrict` for Effect 4 or `effect3.functionalStrict` for Effect 3. The four opt-in rules run even in files without an Effect import. They are part of `allRules` and leave the recommended and DDD presets unchanged.
+
+```ts
+import { defineConfig } from "oxlint";
+import { functionalStrict } from "@opsydyn/oxlint-effect";
+
+export default defineConfig({
+  jsPlugins: [...functionalStrict.jsPlugins],
+  overrides: [{ files: ["src/**/*.ts"], rules: functionalStrict.rules }],
+});
+```
+
+| Rule | Scope |
+| --- | --- |
+| `no-imperative-control-flow` | Reject if, switch, ternaries, try and loops. Use matchers, typed failures and folds. |
+| `no-reassignment` | Reject let, var, assignment, updates and delete, including nested writes. |
+| `no-mutable-collections` | Reject native array, map and set constructors, common mutating array methods, Object mutators and writes on directly typed or constructed native maps and sets. |
+| `require-deep-readonly` | Check nested property and index signatures, mapped types, class fields, parameter properties, array and tuple types and collection references. |
+
+For example, `Readonly<{ dogs: { name: string }[] }>` still permits mutation. Use `Readonly<{ dogs: readonly { readonly name: string }[] }>`. A direct `Readonly` wrapper covers one level. Use `ReadonlyArray`, `ReadonlyMap` and `ReadonlySet` for collection contracts. Keep stateful resources at explicit boundaries.
+
+These are syntax checks. They cannot freeze data, follow every alias, inspect imported type definitions or infer every mutation through a method. Array mutator names are heuristic and can match unrelated instance methods. Qualified names, dynamically computed keys and method aliases can escape detection. Use TypeScript and runtime tests alongside this preset.
 
 ### Strict DDD
 

@@ -282,3 +282,5 @@ and invalid submissions.
 - `no-runpromise-in-non-async-test-body`: [failure](testingObservabilityAndQa/no-runpromise-in-non-async-test-body.bad.test.ts), [repair](testingObservabilityAndQa/no-runpromise-in-non-async-test-body.good.test.ts).
 - `require-effect-flip-for-error-test`: [failure](testingObservabilityAndQa/require-effect-flip-for-error-test.bad.test.ts), [repair](testingObservabilityAndQa/require-effect-flip-for-error-test.good.test.ts).
 - `no-test-mock-layer-when-default-available`: [failure](testingObservabilityAndQa/no-test-mock-layer-when-default-available.bad.test.ts), [repair](testingObservabilityAndQa/no-test-mock-layer-when-default-available.good.test.ts).
+
+Functional strict [failure](functionalStrict/state.bad.ts) and [repair](functionalStrict/state.good.ts).

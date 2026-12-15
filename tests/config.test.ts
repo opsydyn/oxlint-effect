@@ -15,6 +15,8 @@ import plugin, {
   dddRules,
   dddStrict,
   dddStrictRules,
+  functionalStrict,
+  functionalStrictRules,
   domainModeling,
   domainModelingRules,
   errorModeling,
@@ -537,6 +539,7 @@ describe("linteffect config exports", () => {
       ...exportedRuleGroups,
       ddd: dddRules,
       dddStrict: dddStrictRules,
+      functionalStrict: functionalStrictRules,
     });
   });
 
@@ -559,6 +562,7 @@ describe("linteffect config exports", () => {
       ...exportedPresets,
       ddd,
       dddStrict,
+      functionalStrict,
     });
   });
 });
